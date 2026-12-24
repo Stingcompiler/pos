@@ -16,9 +16,12 @@ import {
 import {
   Truck, User, Phone, Mail, MapPin, Plus,
   Package, Clock, Loader2, AlertCircle, AlertTriangle,
-  Edit2, CheckCircle2, ChevronLeft, Undo2, Search,
+  Edit2, CheckCircle2, ChevronLeft, Undo2, Search, HandCoins, ScrollText,
 } from 'lucide-react';
 import { DATE_LOCALE } from '../utils/dates';
+import { parseMoneyInput, toCents } from '../components/cash/cashMath';
+import PaySupplierModal from '../components/suppliers/PaySupplierModal';
+import SupplierAccount from '../components/suppliers/SupplierAccount';
 
 const PRIVILEGED_ROLES = ['manager', 'supervisor'];
 
@@ -32,7 +35,7 @@ const SUPPLY_PAYMENT_METHODS = [
   {
     value: 'credit',
     label: 'آجل (لم يُدفع بعد)',
-    hint: 'لا يؤثر على الصندوق. النظام لا يتابع ديون الموردين بعد: احتفظ بها في دفترك.',
+    hint: 'لا يؤثر على الصندوق الآن. يُضاف إلى المستحق للمورد، وتسدده من صفحته.',
   },
   {
     value: 'external',
@@ -77,7 +80,11 @@ export default function SingleSupplier() {
   const [pageMessage, setPageMessage] = useState('');
 
   // Tab State
-  const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' | 'deals'
+  const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' | 'deals' | 'account'
+  const [showPay, setShowPay] = useState(false);
+  const closePay = useCallback(() => setShowPay(false), []);
+  // يزيد بعد كل عملية تمسّ حساب المورد، فيُعاد تحميل كشفه.
+  const [accountVersion, setAccountVersion] = useState(0);
 
   // Edit Profile Modal
   const [showEditModal, setShowEditModal] = useState(false);
@@ -87,6 +94,7 @@ export default function SingleSupplier() {
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [openingBalance, setOpeningBalance] = useState('');
   const [updatingProfile, setUpdatingProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
 
@@ -123,6 +131,7 @@ export default function SingleSupplier() {
     try {
       const res = await api.get(`suppliers/${id}/`);
       setSupplier(res.data);
+      setAccountVersion((version) => version + 1);
     } catch (err) {
       if (!silent) {
         setLoadError(apiErrorMessage(err, 'تعذر تحميل بيانات المورد. قد يكون المورد غير موجود.'));
@@ -174,6 +183,7 @@ export default function SingleSupplier() {
     setEmail(supplier.email || '');
     setAddress(supplier.address || '');
     setIsActive(supplier.is_active);
+    setOpeningBalance(supplier.opening_balance ?? '');
     setProfileError('');
     setShowEditModal(true);
   };
@@ -198,6 +208,11 @@ export default function SingleSupplier() {
 
   const handleUpdateSupplier = async (e) => {
     e.preventDefault();
+    const opening = parseMoneyInput(openingBalance || '0');
+    if (opening === null) {
+      setProfileError('الرصيد الافتتاحي مبلغ غير صحيح.');
+      return;
+    }
     try {
       setUpdatingProfile(true);
       setProfileError('');
@@ -207,7 +222,8 @@ export default function SingleSupplier() {
         phone_number: phoneNumber,
         email: email || null,
         address: address || null,
-        is_active: isActive
+        is_active: isActive,
+        opening_balance: opening,
       };
 
       const res = await api.put(`suppliers/${id}/`, payload);
@@ -218,6 +234,7 @@ export default function SingleSupplier() {
         supplied_parts: prev.supplied_parts,
         deals: prev.deals
       }));
+      setAccountVersion((version) => version + 1);
       setShowEditModal(false);
     } catch (err) {
       setProfileError(apiErrorMessage(err, 'فشل في تعديل بيانات المورد. الرجاء التأكد من صحة المدخلات.'));
@@ -303,6 +320,12 @@ export default function SingleSupplier() {
     } finally {
       setSubmittingDeal(false);
     }
+  };
+
+  const handleAccountChange = (message) => {
+    setShowPay(false);
+    setPageMessage(message);
+    fetchSupplierData({ silent: true });
   };
 
   const openReverseDialog = (deal) => {
@@ -391,6 +414,16 @@ export default function SingleSupplier() {
 
         {isPrivileged && (
           <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setShowPay(true)}
+              disabled={toCents(supplier.balance) <= 0}
+              title={toCents(supplier.balance) <= 0 ? 'لا شيء مستحق لهذا المورد' : undefined}
+              className="flex items-center justify-center gap-2 bg-surface-800 hover:bg-surface-700 border border-white/10 text-white px-5 py-2.5 rounded-xl font-bold transition text-xs w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <HandCoins className="w-4 h-4" aria-hidden="true" />
+              <span>سداد للمورد</span>
+            </button>
             <button
               onClick={openRestockModal}
               className="flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white px-5 py-2.5 rounded-xl font-bold transition-all text-xs w-full sm:w-auto hover:shadow-lg hover:shadow-primary-600/20"
@@ -496,7 +529,7 @@ export default function SingleSupplier() {
       </div>
 
       {/* Tabs Control Section */}
-      <div className="flex border-b border-white/5 gap-2" role="tablist" aria-label="أقسام ملف المورد">
+      <div className="relative flex border-b border-white/5 gap-2 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="أقسام ملف المورد">
         <button
           role="tab"
           aria-selected={activeTab === 'inventory'}
@@ -515,10 +548,23 @@ export default function SingleSupplier() {
           <Clock className="w-4 h-4" aria-hidden="true" />
           <span>سجل التعاملات والتوريد ({deals.length})</span>
         </button>
+        {isPrivileged && (
+          <button
+            role="tab"
+            aria-selected={activeTab === 'account'}
+            onClick={() => setActiveTab('account')}
+            className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition ${activeTab === 'account' ? 'border-primary-500 text-primary-400 bg-primary-500/2' : 'border-transparent text-surface-400 hover:text-white'}`}
+          >
+            <ScrollText className="w-4 h-4" aria-hidden="true" />
+            <span>المستحق له: <span className="tabular-nums">{formatCurrency(supplier.balance)}</span></span>
+          </button>
+        )}
       </div>
 
       {/* Tab Panels */}
-      {activeTab === 'inventory' ? (
+      {activeTab === 'account' && isPrivileged ? (
+        <SupplierAccount supplierId={id} version={accountVersion} canCancel={isManager} onChanged={handleAccountChange} />
+      ) : activeTab === 'inventory' ? (
         <div className="space-y-4">
           {(!supplier.supplied_parts || supplier.supplied_parts.length === 0) ? (
             <div className="glass-card p-10 text-center text-surface-500 max-w-md mx-auto space-y-2">
@@ -690,6 +736,17 @@ export default function SingleSupplier() {
         </div>
       )}
 
+      {showPay && (
+        <PaySupplierModal
+          supplier={supplier}
+          onClose={closePay}
+          onSuccess={(payment) => {
+            setActiveTab('account');
+            handleAccountChange(`سُجّل سداد ${formatCurrency(payment.amount)} للمورد.`);
+          }}
+        />
+      )}
+
       {/* Edit Supplier Profile Modal */}
       {showEditModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -784,6 +841,22 @@ export default function SingleSupplier() {
                   rows={2}
                   className={INPUT_CLASS}
                 />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="supplier-opening" className="text-xs text-surface-300 font-bold block">
+                  رصيد افتتاحي مستحق له
+                </label>
+                <input
+                  id="supplier-opening"
+                  type="text"
+                  inputMode="decimal"
+                  value={openingBalance}
+                  onChange={(e) => setOpeningBalance(e.target.value)}
+                  className={`${INPUT_CLASS} text-left`}
+                  dir="ltr"
+                />
+                <p className="text-xs text-surface-400">دين سابق على استخدام النظام. التوريد الآجل يُضاف وحده، فلا تُدخله هنا.</p>
               </div>
 
               <div className="flex items-center gap-2.5 py-1">

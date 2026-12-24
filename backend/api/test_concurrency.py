@@ -21,7 +21,9 @@ from django.db import close_old_connections, connection, connections
 from django.test import TransactionTestCase, override_settings
 
 from api import services
-from api.models import Category, CustomUser, Invoice, SparePart, StockMovement
+from api.models import (
+    BankAccount, Category, Customer, CustomUser, Invoice, SparePart, StockMovement, Supplier, SupplierPayment,
+)
 
 
 @skipUnless(connection.vendor == 'postgresql', 'يحتاج PostgreSQL لاتصالات متوازية حقيقية')
@@ -61,6 +63,36 @@ class ConcurrentSaleTests(TransactionTestCase):
             items=[{'spare_part': self.part.pk, 'quantity': quantity}],
             idempotency_key=key,
         )
+
+    def test_two_full_supplier_payments_pay_the_debt_once(self):
+        supplier = Supplier.objects.create(company_name='مورد', phone_number='1', opening_balance=100)
+
+        def pay():
+            services.record_supplier_payment(
+                supplier=supplier, method='cash', amount=100, user=CustomUser.objects.get(pk=self.cashier.pk))
+            return 'paid'
+
+        self.assertEqual(sorted(self.run_together(pay, pay)), ['paid', 'rejected'])
+        self.assertEqual(SupplierPayment.objects.count(), 1)
+
+    def test_transfer_is_verified_or_rejected_not_both(self):
+        customer = Customer.objects.create(name='عميل', phone='1')
+        bank = BankAccount.objects.create(name='بنكك')
+        invoice = services.create_invoice(
+            cashier=self.cashier, customer=customer, items=[{'spare_part': self.part.pk, 'quantity': 1}],
+            payments=[{'method': 'bank', 'amount': '20', 'bank_account': bank,
+                       'reference_id': 'PG-TX', 'sender_account_number': '9'}],
+        )
+        payment = invoice.payments.get()
+        outcomes = self.run_together(
+            lambda: services.verify_transfer(payment, user=self.cashier) and 'done',
+            lambda: services.reject_transfer(payment, user=self.cashier) and 'done',
+        )
+
+        self.assertEqual(sorted(outcomes), ['done', 'rejected'])
+        payment.refresh_from_db()
+        self.assertNotEqual(payment.verified_at is None, payment.rejected_at is None)
+        self.assertEqual(services.customer_balance(customer), 20 if payment.rejected_at else 0)
 
     def test_two_sales_of_the_last_unit_sell_it_once(self):
         outcomes = self.run_together(self.sell(), self.sell())

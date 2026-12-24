@@ -30,6 +30,7 @@ const INVOICE_PAGE_SIZE = 10;
 const ENTRY_TYPES = {
   invoice: { label: 'فاتورة آجلة', className: 'bg-danger-600/15 text-danger-400' },
   collection: { label: 'تحصيل', className: 'bg-success-600/15 text-success-400' },
+  rejected: { label: 'تحويل مرفوض', className: 'bg-danger-600/15 text-danger-400' },
   return: { label: 'مرتجع', className: 'bg-warning-500/15 text-warning-400' },
 };
 

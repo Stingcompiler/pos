@@ -10,7 +10,6 @@ import mimetypes
 from django.conf import settings
 from django.db.models import F, Q
 from django.http import FileResponse, Http404
-from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -28,6 +27,7 @@ from .serializers import (
     ExchangeRateSerializer,
     ExpenseSerializer,
     PaymentSerializer,
+    RejectTransferSerializer,
     SaleReturnSerializer,
     StockCountLineSerializer,
     StockCountSerializer,
@@ -56,7 +56,8 @@ class BankAccountViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         account = self.get_object()
-        if account.payments.exists() or account.expenses.exists():
+        if any(getattr(account, related).exists() for related in (
+                'payments', 'expenses', 'supply_deals', 'supplier_payments')):
             return Response(
                 {'detail': 'للحساب دفعات مسجّلة؛ عطّله بدل حذفه.'},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -78,7 +79,7 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         qs = Payment.objects.select_related(
-            'customer', 'bank_account', 'created_by', 'verified_by',
+            'customer', 'bank_account', 'created_by', 'verified_by', 'rejected_by',
         )
         if self.request.user.role not in PRIVILEGED_ROLES:
             qs = qs.filter(created_by=self.request.user)
@@ -94,9 +95,11 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
             if params.get(field):
                 qs = qs.filter(**{field: parse_id(params[field], field)})
         if params.get('verified') in ('0', 'false'):
-            qs = qs.filter(verified_at__isnull=True)
+            qs = qs.filter(verified_at__isnull=True, rejected_at__isnull=True)
         elif params.get('verified') in ('1', 'true'):
             qs = qs.filter(verified_at__isnull=False)
+        elif params.get('verified') == 'rejected':
+            qs = qs.filter(rejected_at__isnull=False)
         if params.get('search'):
             term = params['search'].strip()
             qs = qs.filter(
@@ -109,26 +112,37 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
         if request.user.role not in PRIVILEGED_ROLES:
             raise PermissionDenied('مطابقة التحويلات للمدير والمشرف.')
 
+    def _change_transfer(self, request, change, **kwargs):
+        self._require_privileged(request)
+        payment = self.get_object()
+        try:
+            change(payment, **kwargs)
+        except services.InventoryError as exc:
+            raise business_error(exc)
+        return Response(self.get_serializer(self.get_object()).data)
+
     @action(detail=True, methods=['post'], url_path='verify')
     def verify(self, request, pk=None):
         """تعليم التحويل مطابقاً لكشف الحساب البنكي."""
-        self._require_privileged(request)
-        payment = self.get_object()
-        if payment.method != Payment.Method.BANK:
-            return Response({'detail': 'المطابقة للتحويلات البنكية فقط.'}, status=status.HTTP_400_BAD_REQUEST)
-        payment.verified_at = timezone.now()
-        payment.verified_by = request.user
-        payment.save(update_fields=['verified_at', 'verified_by'])
-        return Response(self.get_serializer(payment).data)
+        return self._change_transfer(request, services.verify_transfer, user=request.user)
 
     @action(detail=True, methods=['post'], url_path='unverify')
     def unverify(self, request, pk=None):
+        return self._change_transfer(request, services.unverify_transfer)
+
+    @action(detail=True, methods=['post'], url_path='reject')
+    def reject(self, request, pk=None):
+        """رفض تحويل لم يصل: يعود مبلغه ديناً على العميل."""
         self._require_privileged(request)
-        payment = self.get_object()
-        payment.verified_at = None
-        payment.verified_by = None
-        payment.save(update_fields=['verified_at', 'verified_by'])
-        return Response(self.get_serializer(payment).data)
+        serializer = RejectTransferSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self._change_transfer(
+            request, services.reject_transfer, user=request.user, **serializer.validated_data)
+
+    @action(detail=True, methods=['post'], url_path='unreject')
+    def unreject(self, request, pk=None):
+        """التراجع عن رفض خاطئ."""
+        return self._change_transfer(request, services.unreject_transfer)
 
     @action(detail=True, methods=['get'], url_path='proof-image')
     def proof_image(self, request, pk=None):

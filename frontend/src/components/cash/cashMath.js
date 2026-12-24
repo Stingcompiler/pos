@@ -36,10 +36,13 @@ export function parseMoneyInput(text) {
   return String(Number(cleaned));
 }
 
-/** النقد المتوقع = بداية اليوم + الوارد − المردود − المصروف − المشتريات (كلها نقداً). */
-export function expectedCash({ opening, cashIn, cashRefunds, cashExpenses, cashPurchases }) {
+/** النقد المتوقع = بداية اليوم + الوارد − المردود − المصروف − المشتريات − سداد الموردين (كلها نقداً). */
+export function expectedCash({
+  opening, cashIn, cashRefunds, cashExpenses, cashPurchases, cashSupplierPayments,
+}) {
   return (
     toCents(opening) + toCents(cashIn) - toCents(cashRefunds) - toCents(cashExpenses) - toCents(cashPurchases)
+    - toCents(cashSupplierPayments)
   ) / 100;
 }
 
@@ -82,13 +85,19 @@ export const EXPENSE_CATEGORIES = ['إيجار', 'كهرباء', 'مياه', 'ت
  * - الوارد (بيع + تحصيل) والمطابق منه.
  * - المردود للعملاء تحويلاً (صادر من الحساب) منفصلاً حتى لا يُخصم من الوارد خفيةً.
  * - عدد غير المطابق من الكل (الصادر يُطابق بكشف الحساب أيضاً).
+ * - المرفوض لم يصل: يُعدّ وحده ولا يدخل في أي مبلغ.
  */
 export function transferTotals(payments = []) {
   let incoming = 0;
   let verified = 0;
   let refunds = 0;
   let unverifiedCount = 0;
+  let rejectedCount = 0;
   payments.forEach((payment) => {
+    if (payment.rejected_at) {
+      rejectedCount += 1;
+      return;
+    }
     const cents = toCents(payment.amount);
     if (payment.kind === 'refund') {
       refunds += cents;
@@ -99,10 +108,11 @@ export function transferTotals(payments = []) {
     if (!payment.verified_at) unverifiedCount += 1;
   });
   return {
-    count: payments.length,
+    count: payments.length - rejectedCount,
     incoming: incoming / 100,
     verified: verified / 100,
     refunds: refunds / 100,
     unverifiedCount,
+    rejectedCount,
   };
 }

@@ -192,6 +192,18 @@ class Command(BaseCommand):
                 invoice_reference=f'INV-{part.part_number}', user=manager,
             )
 
+        # بضاعة بالآجل سُدّد جزء منها، ليظهر حساب المورد كما في العمل.
+        for part, qty in ((parts[5], 12), (parts[14], 10)):
+            services.create_supply_deal(
+                supplier=suppliers[0], spare_part=part, quantity_added=qty, user=manager,
+                purchase_price=part.purchase_price, invoice_reference=f'NL-{part.part_number}',
+                payment_method='credit',
+            )
+        services.record_supplier_payment(
+            supplier=suppliers[0], method='bank', user=manager, bank_account=bank, reference_id='7001245',
+            amount=(services.supplier_balance(suppliers[0]) / 2).quantize(Decimal('1')),
+        )
+
         customers = [
             Customer.objects.create(
                 name=name, phone=phone, customer_type=kind, credit_limit=Decimal(limit), location=location,

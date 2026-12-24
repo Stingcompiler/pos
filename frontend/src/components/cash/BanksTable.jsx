@@ -59,6 +59,9 @@ export default function BanksTable({ banks, date }) {
                     ) : (
                       <span className="text-surface-500 text-xs">—</span>
                     )}
+                    {row.rejected > 0 && (
+                      <span className="block mt-1 text-xs text-danger-400">{row.rejected} مرفوض (غير محسوب)</span>
+                    )}
                   </td>
                 </tr>
               ))}

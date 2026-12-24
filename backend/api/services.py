@@ -20,7 +20,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError as ModelValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
+from django.db.models import DecimalField, ExpressionWrapper, F, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
@@ -40,6 +40,8 @@ from .models import (
     SparePart,
     StockCount,
     StockMovement,
+    Supplier,
+    SupplierPayment,
     SupplyDeal,
 )
 from .search import compact
@@ -233,7 +235,8 @@ def _ensure_reference_unused(reference_key: str) -> None:
         where = f"فاتورة #{used.invoice_id}" if used.invoice_id else f"دفعة #{used.pk}"
         raise PaymentError(
             f"رقم الإشعار '{used.reference_id}' مستخدم مسبقاً في {where} "
-            f"بتاريخ {timezone.localtime(used.created_at):%Y-%m-%d}. تحقّق من الإشعار."
+            f"بتاريخ {timezone.localtime(used.created_at):%Y-%m-%d}"
+            f"{' (تحويل مرفوض)' if used.rejected_at else ''}. تحقّق من الإشعار."
         )
 
 
@@ -272,7 +275,7 @@ def customer_balance(customer) -> Decimal:
     المرتجعات التي خُصمت من حسابه. سالب = رصيد لصالح العميل.
     """
     credit = Invoice.objects.filter(customer=customer).aggregate(v=Sum('credit_amount'))['v']
-    collected = Payment.objects.filter(
+    collected = Payment.objects.counted().filter(
         customer=customer, kind=Payment.Kind.COLLECTION,
     ).aggregate(v=Sum('amount'))['v']
     returned = SaleReturn.objects.filter(
@@ -283,7 +286,7 @@ def customer_balance(customer) -> Decimal:
 
 def _unverified_transfers(customer) -> Decimal:
     """تحويلات واردة من العميل لم تُطابق بعد بكشف البنك (بيع أو تحصيل)."""
-    return Payment.objects.filter(
+    return Payment.objects.counted().filter(
         customer=customer, method=Payment.Method.BANK, verified_at__isnull=True,
         kind__in=[Payment.Kind.SALE, Payment.Kind.COLLECTION],
     ).aggregate(v=Sum('amount'))['v'] or Decimal('0')
@@ -294,7 +297,7 @@ def annotate_customer_balances(queryset):
     zero = Value(Decimal('0'), output_field=DecimalField(max_digits=14, decimal_places=2))
     credit = Invoice.objects.filter(customer=OuterRef('pk')).values('customer').annotate(
         v=Sum('credit_amount')).values('v')
-    collected = Payment.objects.filter(
+    collected = Payment.objects.counted().filter(
         customer=OuterRef('pk'), kind=Payment.Kind.COLLECTION,
     ).values('customer').annotate(v=Sum('amount')).values('v')
     returned = SaleReturn.objects.filter(
@@ -323,10 +326,26 @@ def total_outstanding_credit() -> Decimal:
 def customer_statement(customer) -> list:
     """كشف حساب العميل: الآجل عليه، والتحصيل والمرتجعات له، مع الرصيد الجاري."""
     entries = []
+    # دفعة البيع المرفوضة أُضيفت إلى آجل فاتورتها؛ تظهر في الكشف سطراً مستقلاً
+    # بتاريخ رفضها حتى يُفهم لماذا زاد الدين بعد البيع.
+    rejected = list(Payment.objects.filter(customer=customer, rejected_at__isnull=False))
+    rejected_sales = Counter()
+    for payment in rejected:
+        if payment.kind == Payment.Kind.SALE:
+            rejected_sales[payment.invoice_id] += payment.amount
+        entries.append({
+            'date': payment.rejected_at, 'type': 'rejected',
+            'reference': f'تحويل مرفوض {payment.reference_id or ""}'.strip()
+                         + (f' (فاتورة #{payment.invoice_id})' if payment.invoice_id else ''),
+            'invoice': payment.invoice_id, 'debit': payment.amount, 'credit': Decimal('0'),
+        })
     for invoice in Invoice.objects.filter(customer=customer, credit_amount__gt=0):
+        credit = invoice.credit_amount - rejected_sales[invoice.pk]
+        if credit <= 0:
+            continue
         entries.append({
             'date': invoice.created_at, 'type': 'invoice', 'reference': f'فاتورة #{invoice.pk}',
-            'invoice': invoice.pk, 'debit': invoice.credit_amount, 'credit': Decimal('0'),
+            'invoice': invoice.pk, 'debit': credit, 'credit': Decimal('0'),
         })
     for payment in Payment.objects.filter(customer=customer, kind=Payment.Kind.COLLECTION):
         label = 'تحصيل نقدي' if payment.method == Payment.Method.CASH else f'تحويل {payment.reference_id or ""}'
@@ -438,6 +457,109 @@ def record_collection(
         # الإشعار نفسه سُجّل في عملية متزامنة بين الفحص والحفظ.
         _ensure_reference_unused(transfer.get('reference_key'))
         raise
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# مطابقة التحويلات ورفضها
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _lock_transfer(payment, *, customer=None) -> Payment:
+    """
+    قفل التحويل مع ما يتأثر به بترتيب المرتجع نفسه: الفاتورة، ثم العميل، ثم
+    الدفعة. المرتجع يحسب المدفوع المؤكد تحت قفل الفاتورة ذاته.
+    """
+    if payment.invoice_id is not None:
+        invoice = Invoice.objects.select_for_update().get(pk=payment.invoice_id)
+        customer_id = invoice.customer_id or getattr(customer, 'pk', None)
+    else:
+        customer_id = payment.customer_id
+    if customer_id is not None:
+        Customer.objects.select_for_update().get(pk=customer_id)
+    payment = Payment.objects.select_for_update().get(pk=payment.pk)
+    if payment.method != Payment.Method.BANK:
+        raise PaymentError('المطابقة للتحويلات البنكية فقط.')
+    return payment
+
+
+def verify_transfer(payment, *, user) -> Payment:
+    """تعليم التحويل مطابقاً لكشف الحساب البنكي."""
+    with transaction.atomic():
+        payment = _lock_transfer(payment)
+        if payment.rejected_at is not None:
+            raise PaymentError('هذا التحويل مرفوض. تراجع عن الرفض أولاً إن وصل المبلغ.')
+        payment.verified_at = timezone.now()
+        payment.verified_by = user
+        payment.save(update_fields=['verified_at', 'verified_by'])
+        return payment
+
+
+def unverify_transfer(payment) -> Payment:
+    with transaction.atomic():
+        payment = _lock_transfer(payment)
+        payment.verified_at = None
+        payment.verified_by = None
+        payment.save(update_fields=['verified_at', 'verified_by'])
+        return payment
+
+
+def _shift_paid_to_credit(invoice_id, amount) -> None:
+    """نقل مبلغ من المدفوع إلى الآجل في فاتورة مقفلة (سالب = العكس)."""
+    invoice = Invoice.objects.get(pk=invoice_id)
+    invoice.paid_amount -= amount
+    invoice.credit_amount += amount
+    invoice.payment_method = _summary_payment_method(
+        list(invoice.payments.counted().filter(kind=Payment.Kind.SALE).values('method')),
+        invoice.credit_amount,
+    )
+    invoice.save(update_fields=['paid_amount', 'credit_amount', 'payment_method'])
+
+
+def reject_transfer(payment, *, user, reason='', customer=None) -> Payment:
+    """
+    رفض تحويل لم يصل إلى الحساب (إشعار مزيف أو ملغى): لا يُحسب مالاً بعد الآن،
+    ويعود مبلغه ديناً على العميل حتى لو تجاوز حد ائتمانه، فالبضاعة خرجت فعلاً.
+
+    `customer` يربط فاتورة بلا عميل بصاحبها؛ بدونه يبقى المبلغ غير مدفوع في
+    الفاتورة بلا مدين. السجل ورقم الإشعار يبقيان: الإشعار نفسه لا يُقبل ثانية.
+    لا يمسّ الصندوق النقدي، فلا يمنعه إقفال اليوم؛ ولقطة الإقفال تبقى كما هي.
+    """
+    with transaction.atomic():
+        payment = _lock_transfer(payment, customer=customer)
+        if payment.kind == Payment.Kind.REFUND:
+            raise PaymentError('الرفض للتحويلات الواردة فقط، وهذا مبلغ رُدّ إلى العميل.')
+        if payment.rejected_at is not None:
+            raise PaymentError('هذا التحويل مرفوض مسبقاً.')
+        if payment.verified_at is not None:
+            raise PaymentError('هذا التحويل مطابق لكشف البنك. ألغِ المطابقة أولاً إن كانت خطأ.')
+        if customer is not None:
+            if payment.customer_id not in (None, customer.pk):
+                raise PaymentError('التحويل مسجّل باسم عميل آخر.')
+            if payment.customer_id is None:
+                Invoice.objects.filter(pk=payment.invoice_id, customer=None).update(customer=customer)
+                Payment.objects.filter(invoice_id=payment.invoice_id, customer=None).update(customer=customer)
+                payment.customer = customer
+        payment.rejected_at = timezone.now()
+        payment.rejected_by = user
+        payment.rejection_reason = (reason or '').strip()
+        payment.save(update_fields=['rejected_at', 'rejected_by', 'rejection_reason'])
+        if payment.kind == Payment.Kind.SALE:
+            _shift_paid_to_credit(payment.invoice_id, payment.amount)
+        return payment
+
+
+def unreject_transfer(payment) -> Payment:
+    """التراجع عن رفض خاطئ: يعود التحويل «غير مطابق» ويسقط الدين الناتج عنه."""
+    with transaction.atomic():
+        payment = _lock_transfer(payment)
+        if payment.rejected_at is None:
+            raise PaymentError('هذا التحويل غير مرفوض.')
+        payment.rejected_at = None
+        payment.rejected_by = None
+        payment.rejection_reason = ''
+        payment.save(update_fields=['rejected_at', 'rejected_by', 'rejection_reason'])
+        if payment.kind == Payment.Kind.SALE:
+            _shift_paid_to_credit(payment.invoice_id, -payment.amount)
+        return payment
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1033,6 +1155,14 @@ def delete_supply_deal(deal: SupplyDeal, *, user=None) -> None:
             # حذفه يغيّر حركة صندوق يوم استلامه: لا يُمسّ يوم مُقفل.
             ensure_day_open(timezone.localdate(deal.date_received))
         part = _lock_part(deal.spare_part_id)
+        if deal.payment_method == SupplyDeal.PaymentMethod.CREDIT:
+            supplier = Supplier.objects.select_for_update().get(pk=deal.supplier_id)
+            balance = supplier_balance(supplier)
+            if deal.total_cost > balance:
+                raise PaymentError(
+                    f"لا يمكن إلغاء التوريد #{deal.pk}: سُدّد للمورد جزء من ثمنه "
+                    f"(المتبقي له {balance}، وقيمة التوريد {deal.total_cost}). ألغِ السداد أولاً."
+                )
 
         if not _supply_is_latest_movement(part, deal):
             raise InventoryError(
@@ -1064,6 +1194,141 @@ def delete_supply_deal(deal: SupplyDeal, *, user=None) -> None:
             restored += ['cost_currency', 'foreign_cost']
         part.save(update_fields=restored)
         deal.delete()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# حسابات الموردين
+# ─────────────────────────────────────────────────────────────────────────────
+
+def supplier_balance(supplier) -> Decimal:
+    """المستحق للمورد: رصيده الافتتاحي + التوريد الآجل − ما سُدّد له."""
+    credit = SupplyDeal.objects.filter(
+        supplier=supplier, payment_method=SupplyDeal.PaymentMethod.CREDIT,
+    ).aggregate(v=Sum('total_cost'))['v'] or Decimal('0')
+    paid = SupplierPayment.objects.filter(supplier=supplier).aggregate(v=Sum('amount'))['v'] or Decimal('0')
+    return supplier.opening_balance + credit - paid
+
+
+def annotate_supplier_balances(queryset):
+    """المستحق لكل مورد كحقل annotated_balance في استعلام واحد."""
+    money = DecimalField(max_digits=14, decimal_places=2)
+    zero = Value(Decimal('0'), output_field=money)
+    credit = SupplyDeal.objects.filter(
+        supplier=OuterRef('pk'), payment_method=SupplyDeal.PaymentMethod.CREDIT,
+    ).order_by().values('supplier').annotate(v=Sum('total_cost')).values('v')
+    paid = SupplierPayment.objects.filter(
+        supplier=OuterRef('pk'),
+    ).order_by().values('supplier').annotate(v=Sum('amount')).values('v')
+    return queryset.annotate(annotated_balance=ExpressionWrapper(
+        F('opening_balance') + Coalesce(Subquery(credit), zero) - Coalesce(Subquery(paid), zero),
+        output_field=money,
+    ))
+
+
+def total_supplier_debt() -> Decimal:
+    """مجموع المستحق لكل الموردين."""
+    return annotate_supplier_balances(Supplier.objects.all()).aggregate(
+        v=Sum('annotated_balance'))['v'] or Decimal('0')
+
+
+def supplier_statement(supplier) -> list:
+    """كشف حساب المورد: التوريد الآجل له، والسداد عليه، مع الرصيد الجاري."""
+    entries = [{
+        'date': deal.date_received, 'type': 'deal', 'payment': None, 'note': deal.invoice_reference or '',
+        'reference': f'توريد #{deal.pk}: {deal.spare_part.name} × {deal.quantity_added}',
+        'owed': deal.total_cost, 'paid': Decimal('0'),
+    } for deal in SupplyDeal.objects.filter(
+        supplier=supplier, payment_method=SupplyDeal.PaymentMethod.CREDIT,
+    ).select_related('spare_part')]
+    for payment in SupplierPayment.objects.filter(supplier=supplier).select_related('bank_account'):
+        label = 'سداد نقدي' if payment.method == SupplierPayment.Method.CASH else (
+            f'سداد بتحويل {payment.reference_id} من {payment.bank_account.name}')
+        entries.append({
+            'date': payment.created_at, 'type': 'payment', 'payment': payment.pk, 'note': payment.note,
+            'reference': label, 'owed': Decimal('0'), 'paid': payment.amount,
+        })
+    entries.sort(key=lambda entry: entry['date'])
+    if supplier.opening_balance:
+        entries.insert(0, {
+            'date': None, 'type': 'opening', 'payment': None, 'note': '', 'reference': 'رصيد افتتاحي',
+            'owed': supplier.opening_balance, 'paid': Decimal('0'),
+        })
+    balance = Decimal('0')
+    for entry in entries:
+        balance += entry['owed'] - entry['paid']
+        entry['balance'] = balance
+    return entries
+
+
+def set_supplier_opening_balance(supplier, amount) -> None:
+    """تعديل الدين السابق للمورد، دون أن يصبح ما سُدّد له أكبر من المستحق."""
+    with transaction.atomic():
+        locked = Supplier.objects.select_for_update().get(pk=supplier.pk)
+        balance = supplier_balance(locked) - locked.opening_balance + amount
+        if balance < 0:
+            raise PaymentError(
+                f"الرصيد الافتتاحي ({amount}) أقل مما سُدّد منه للمورد بمقدار {-balance}."
+            )
+        locked.opening_balance = amount
+        locked.save(update_fields=['opening_balance'])
+    supplier.opening_balance = amount
+
+
+def _ensure_supplier_reference_unused(reference_key) -> None:
+    if not reference_key:
+        return
+    used = SupplierPayment.objects.filter(reference_key=reference_key).select_related('supplier').first()
+    if used is not None:
+        raise PaymentError(
+            f"رقم الإشعار '{used.reference_id}' مسجّل مسبقاً في سداد إلى '{used.supplier.company_name}' "
+            f"بتاريخ {timezone.localtime(used.created_at):%Y-%m-%d}."
+        )
+
+
+def record_supplier_payment(
+    *, supplier, method, amount, user, bank_account=None, reference_id=None, note='',
+) -> SupplierPayment:
+    """
+    سداد من دين مورد. النقدي يُخصم من النقد المتوقع في الدرج، والبنكي يظهر
+    صادراً من حسابه. لا يتجاوز المستحق: الدفع المقدّم للمورد غير مدعوم.
+    """
+    amount = Decimal(str(amount))
+    if not amount.is_finite() or amount <= 0:
+        raise PaymentError('مبلغ السداد يجب أن يكون أكبر من صفر.')
+    ensure_day_open()
+    transfer = {}
+    if method == SupplierPayment.Method.BANK:
+        if bank_account is None:
+            raise PaymentError('حدّد الحساب البنكي الذي حُوّل منه المبلغ.')
+        spec = _prepare_transfer(
+            {'bank_account': bank_account, 'reference_id': reference_id}, require_sender=False)
+        transfer = {key: spec[key] for key in ('bank_account', 'reference_id', 'reference_key')}
+    elif method != SupplierPayment.Method.CASH:
+        raise PaymentError('طريقة السداد غير صالحة.')
+
+    try:
+        with transaction.atomic():
+            supplier = Supplier.objects.select_for_update().get(pk=supplier.pk)
+            balance = supplier_balance(supplier)
+            if amount > balance:
+                raise PaymentError(f"المبلغ ({amount}) أكبر من المستحق للمورد ({balance}).")
+            _ensure_supplier_reference_unused(transfer.get('reference_key'))
+            return SupplierPayment.objects.create(
+                supplier=supplier, method=method, amount=amount, note=note or '',
+                created_by=user, **transfer,
+            )
+    except IntegrityError:
+        # الإشعار نفسه سُجّل في عملية متزامنة بين الفحص والحفظ.
+        _ensure_supplier_reference_unused(transfer.get('reference_key'))
+        raise
+
+
+def delete_supplier_payment(payment) -> None:
+    """إلغاء سداد سُجّل خطأً، ما لم يُقفل يومه (حذفه يغيّر حركة صندوقه)."""
+    with transaction.atomic():
+        payment = SupplierPayment.objects.select_for_update().get(pk=payment.pk)
+        ensure_day_open(timezone.localdate(payment.created_at))
+        payment.delete()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1203,10 +1468,10 @@ def _create_sale_return(*, invoice, items, refund_method, user, reason, transfer
             ).aggregate(v=Sum('total_amount'))['v'] or Decimal('0')
             # تحويل لم يُطابق بكشف البنك لا يُرد نقداً: شراء بإشعار مزيف ثم
             # إرجاع البضاعة نقداً احتيال معروف.
-            unverified = invoice.payments.filter(
+            unverified = invoice.payments.counted().filter(
                 kind=Payment.Kind.SALE, method=Payment.Method.BANK, verified_at__isnull=True,
             ).aggregate(v=Sum('amount'))['v'] or Decimal('0')
-            refundable = invoice.paid_amount - unverified - refunded
+            refundable = max(invoice.paid_amount - unverified - refunded, Decimal('0'))
             if total > refundable:
                 if unverified:
                     raise PaymentError(
@@ -1299,6 +1564,7 @@ def unclosed_cash_days(day) -> dict:
     add(by_day(cash.filter(kind=Payment.Kind.REFUND), 'created_at', 'amount'), -1)
     add(by_day(SupplyDeal.objects.filter(payment_method=SupplyDeal.PaymentMethod.CASH),
                'date_received', 'total_cost'), -1)
+    add(by_day(SupplierPayment.objects.filter(method=SupplierPayment.Method.CASH), 'created_at', 'amount'), -1)
     add(Expense.objects.filter(
         method=Expense.Method.CASH, date__gte=first, date__lt=day,
     ).values('date').annotate(v=Sum('amount')).order_by('date').values_list('date', 'v'), -1)
@@ -1320,7 +1586,7 @@ def daily_summary(day, opening_cash=None) -> dict:
     expenses = Expense.objects.filter(date=day)
     returns = SaleReturn.objects.filter(created_at__gte=start, created_at__lt=end)
 
-    money_in = payments.filter(kind__in=[Payment.Kind.SALE, Payment.Kind.COLLECTION])
+    money_in = payments.counted().filter(kind__in=[Payment.Kind.SALE, Payment.Kind.COLLECTION])
     refunds = payments.filter(kind=Payment.Kind.REFUND)
 
     cash_in = total(money_in.filter(method=Payment.Method.CASH))
@@ -1328,13 +1594,21 @@ def daily_summary(day, opening_cash=None) -> dict:
     cash_expenses = total(expenses.filter(method=Expense.Method.CASH))
     purchases = SupplyDeal.objects.filter(date_received__gte=start, date_received__lt=end)
     cash_purchases = total(purchases.filter(payment_method=SupplyDeal.PaymentMethod.CASH), 'total_cost')
+    supplier_payments = SupplierPayment.objects.filter(created_at__gte=start, created_at__lt=end)
+    cash_supplier_payments = total(supplier_payments.filter(method=SupplierPayment.Method.CASH))
 
     banks = {}
+
+    def bank_row(account, fallback=''):
+        name = account.name if account else (fallback or 'غير محدد')
+        return banks.setdefault(name, {'bank': name, 'in': Decimal('0'), 'out': Decimal('0'),
+                                       'count': 0, 'unverified': 0, 'rejected': 0})
+
     for payment in payments.filter(method=Payment.Method.BANK).select_related('bank_account'):
-        name = payment.bank_account.name if payment.bank_account else (payment.bank_name or 'غير محدد')
-        row = banks.setdefault(name, {'bank': name, 'in': Decimal('0'), 'out': Decimal('0'),
-                                      'count': 0, 'unverified': 0})
-        if payment.kind == Payment.Kind.REFUND:
+        row = bank_row(payment.bank_account, payment.bank_name)
+        if payment.rejected_at is not None:
+            row['rejected'] += 1
+        elif payment.kind == Payment.Kind.REFUND:
             row['out'] += payment.amount
         else:
             row['in'] += payment.amount
@@ -1342,15 +1616,11 @@ def daily_summary(day, opening_cash=None) -> dict:
             if payment.verified_at is None:
                 row['unverified'] += 1
     for expense in expenses.filter(method=Expense.Method.BANK).select_related('bank_account'):
-        name = expense.bank_account.name if expense.bank_account else 'غير محدد'
-        row = banks.setdefault(name, {'bank': name, 'in': Decimal('0'), 'out': Decimal('0'),
-                                      'count': 0, 'unverified': 0})
-        row['out'] += expense.amount
+        bank_row(expense.bank_account)['out'] += expense.amount
     for deal in purchases.filter(payment_method=SupplyDeal.PaymentMethod.BANK).select_related('bank_account'):
-        name = deal.bank_account.name if deal.bank_account else 'غير محدد'
-        row = banks.setdefault(name, {'bank': name, 'in': Decimal('0'), 'out': Decimal('0'),
-                                      'count': 0, 'unverified': 0})
-        row['out'] += deal.total_cost
+        bank_row(deal.bank_account)['out'] += deal.total_cost
+    for payment in supplier_payments.filter(method=SupplierPayment.Method.BANK).select_related('bank_account'):
+        bank_row(payment.bank_account)['out'] += payment.amount
 
     return {
         'date': day.isoformat(),
@@ -1358,7 +1628,7 @@ def daily_summary(day, opening_cash=None) -> dict:
         'sales_count': invoices.count(),
         'sales_total': total(invoices, 'total_amount'),
         'credit_sales': total(invoices, 'credit_amount'),
-        'collections': total(payments.filter(kind=Payment.Kind.COLLECTION)),
+        'collections': total(money_in.filter(kind=Payment.Kind.COLLECTION)),
         'returns_count': returns.count(),
         'returns_total': total(returns, 'total_amount'),
         'expenses_total': total(expenses),
@@ -1367,7 +1637,10 @@ def daily_summary(day, opening_cash=None) -> dict:
         'cash_refunds': cash_refunds,
         'cash_expenses': cash_expenses,
         'cash_purchases': cash_purchases,
-        'expected_cash': opening_cash + cash_in - cash_refunds - cash_expenses - cash_purchases,
+        'cash_supplier_payments': cash_supplier_payments,
+        'expected_cash': (
+            opening_cash + cash_in - cash_refunds - cash_expenses - cash_purchases - cash_supplier_payments
+        ),
         'unclosed_days': [row_day.isoformat() for row_day in unclosed_cash_days(day)],
         'banks': sorted(banks.values(), key=lambda row: row['bank']),
         'closed': DailyClose.objects.filter(date=day).exists(),

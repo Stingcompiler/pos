@@ -66,7 +66,7 @@ export default function Receipt({ invoice, settings, paper = '80mm' }) {
 
       <section className="receipt-totals">
         <div className="receipt-total"><span>الإجمالي</span><strong>{formatCurrency(invoice.total_amount)} {invoice.currency}</strong></div>
-        {(invoice.payments || []).filter((payment) => payment.kind === 'sale').map((payment) => (
+        {(invoice.payments || []).filter((payment) => payment.kind === 'sale' && !payment.rejected_at).map((payment) => (
           <div key={payment.id}>
             <span>{METHOD_LABELS[payment.method] || payment.method}{payment.reference_id ? ` (${payment.reference_id})` : ''}</span>
             <span>{formatCurrency(payment.amount)}</span>

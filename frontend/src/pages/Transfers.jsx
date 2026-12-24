@@ -11,6 +11,7 @@ import { transferTotals } from '../components/cash/cashMath';
 import { formatDay } from '../components/cash/format';
 import { EmptyState, ErrorState, InlineAlert, LoadingState, PageHeader } from '../components/cash/PageStates';
 import StatCard from '../components/cash/StatCard';
+import RejectTransferModal from '../components/cash/RejectTransferModal';
 import TransferRow from '../components/cash/TransferRow';
 
 const PAGE_SIZE = 50;
@@ -23,6 +24,7 @@ const STATUS_OPTIONS = [
   { value: '', label: 'الكل' },
   { value: '0', label: 'غير مطابق' },
   { value: '1', label: 'مطابق' },
+  { value: 'rejected', label: 'مرفوض' },
 ];
 
 const selectClass = 'px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm h-10 focus:border-primary-500 w-full';
@@ -58,6 +60,8 @@ export default function Transfers() {
   const [accounts, setAccounts] = useState([]);
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [toReject, setToReject] = useState(null);
+  const closeReject = useCallback(() => setToReject(null), []);
 
   // الإجماليات تتجاهل فلتر حالة المطابقة عمداً: تصفية «غير مطابق» للعمل عليها
   // لا يجوز أن تغيّر صورة اليوم الكاملة.
@@ -181,17 +185,25 @@ export default function Transfers() {
     fetchList({ ...filters, page, ...(verified ? { verified } : {}) });
   };
 
-  const toggleVerify = async (payment) => {
-    const action = payment.verified_at ? 'unverify' : 'verify';
+  // نحدّث السطر في القائمة والإجماليات معاً دون إعادة تحميل الصفحة. السطر
+  // يبقى ظاهراً حتى لو خرج من الفلتر الحالي، فيمكن التراجع عن نقرة خاطئة.
+  const replaceRow = (updated) => {
+    const replace = (list) => list.map((item) => (item.id === updated.id ? updated : item));
+    setRows(replace);
+    setTotalsRows(replace);
+  };
+
+  const handleAction = async (payment, action) => {
+    if (action === 'reject') {
+      setActionError('');
+      setToReject(payment);
+      return;
+    }
     setBusyId(payment.id);
     setActionError('');
     try {
       const { data } = await api.post(`payments/${payment.id}/${action}/`);
-      // نحدّث السطر في القائمة والإجماليات معاً دون إعادة تحميل الصفحة. السطر
-      // يبقى ظاهراً حتى لو خرج من الفلتر الحالي، فيمكن التراجع عن نقرة خاطئة.
-      const replace = (list) => list.map((item) => (item.id === data.id ? data : item));
-      setRows(replace);
-      setTotalsRows(replace);
+      replaceRow(data);
     } catch (err) {
       setActionError(apiErrorMessage(err, 'تعذّر تحديث حالة المطابقة.'));
     }
@@ -225,6 +237,7 @@ export default function Transfers() {
 
       <InlineAlert tone="info">
         قارن كل تحويل بكشف الحساب البنكي (تطبيق بنكك مثلاً): المبلغ ورقم الإشعار وحساب المرسل، ثم علّمه «مطابق».
+        وإن لم تجده في الكشف اضغط «لم يصل»: يعود مبلغه ديناً على العميل.
         أرقام الإشعارات محمية من التكرار: النظام يرفض استخدام رقم إشعار سبق تسجيله.
       </InlineAlert>
 
@@ -316,6 +329,7 @@ export default function Transfers() {
               icon={CircleAlert}
               label="تحويلات غير مطابقة"
               value={totalsStatus === 'loading' ? '…' : totals.unverifiedCount}
+              hint={totalsStatus !== 'loading' && totals.rejectedCount > 0 ? `${totals.rejectedCount} مرفوض (غير محسوب)` : undefined}
               tone={totals.unverifiedCount > 0 ? 'warning' : 'success'}
             />
             <StatCard
@@ -380,7 +394,7 @@ export default function Transfers() {
                       payment={payment}
                       showDate={!date}
                       busy={busyId === payment.id}
-                      onToggle={toggleVerify}
+                      onAction={handleAction}
                     />
                   ))}
                 </tbody>
@@ -412,6 +426,17 @@ export default function Transfers() {
           </>
         )}
       </section>
+
+      {toReject && (
+        <RejectTransferModal
+          payment={toReject}
+          onClose={closeReject}
+          onSuccess={(updated) => {
+            setToReject(null);
+            replaceRow(updated);
+          }}
+        />
+      )}
     </div>
   );
 }

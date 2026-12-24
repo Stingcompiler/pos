@@ -47,6 +47,7 @@ describe('expectedCash / cashDifference', () => {
     const base = { opening: '100', cashIn: '50', cashRefunds: '0', cashExpenses: '10' };
     expect(expectedCash({ ...base, cashPurchases: '30.00' })).toBe(110);
     expect(expectedCash(base)).toBe(140);
+    expect(expectedCash({ ...base, cashPurchases: '30.00', cashSupplierPayments: '25' })).toBe(85);
   });
 
   it('الفرق موجب للزيادة وسالب للعجز', () => {
@@ -79,10 +80,18 @@ describe('transferTotals', () => {
       verified: 1000.2,
       refunds: 300,
       unverifiedCount: 2,
+      rejectedCount: 0,
     });
   });
 
+  it('المرفوض لا يدخل في أي مبلغ ولا في غير المطابق', () => {
+    expect(transferTotals([
+      { kind: 'sale', amount: '1000.00', verified_at: null, rejected_at: '2026-12-24T10:00:00Z' },
+      { kind: 'sale', amount: '200.00', verified_at: null, rejected_at: null },
+    ])).toEqual({ count: 1, incoming: 200, verified: 0, refunds: 0, unverifiedCount: 1, rejectedCount: 1 });
+  });
+
   it('قائمة فارغة = أصفار', () => {
-    expect(transferTotals([])).toEqual({ count: 0, incoming: 0, verified: 0, refunds: 0, unverifiedCount: 0 });
+    expect(transferTotals([])).toEqual({ count: 0, incoming: 0, verified: 0, refunds: 0, unverifiedCount: 0, rejectedCount: 0 });
   });
 });

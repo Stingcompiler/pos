@@ -80,6 +80,30 @@ describe('صفحة مطابقة التحويلات', () => {
     expect(screen.getByText('تحويلات غير مطابقة').previousSibling).toHaveTextContent('0');
   });
 
+  it('«لم يصل» يطلب تأكيداً ثم يرفض التحويل ويخرجه من الوارد', async () => {
+    mockApi();
+    api.post.mockResolvedValue({
+      data: { ...PAYMENTS[0], rejected_at: '2026-10-01T12:00:00Z', rejected_by_name: 'admin' },
+    });
+    renderPage();
+    const row = (await screen.findByText('TRX-778')).closest('tr');
+    // المطابق لا يُرفض قبل إلغاء مطابقته.
+    const verifiedRow = screen.getByText('TRX-779').closest('tr');
+    expect(within(verifiedRow).queryByRole('button', { name: 'لم يصل' })).toBeNull();
+
+    fireEvent.click(within(row).getByRole('button', { name: 'لم يصل' }));
+    const dialog = screen.getByRole('dialog', { name: /رفض تحويل/ });
+    expect(api.post).not.toHaveBeenCalled();
+    expect(within(dialog).getByText(/ستظهر فاتورة #12 غير مدفوعة/)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('السبب (اختياري)'), { target: { value: 'ليس في الكشف' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'رفض التحويل' }));
+
+    expect(await within(row).findByRole('button', { name: 'تراجع عن الرفض' })).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith('payments/1/reject/', { reason: 'ليس في الكشف', customer: null });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('إجمالي الوارد').previousSibling).toHaveTextContent('٥٠٠٫٠٠');
+  });
+
   it('فلتر الحالة يعيد تحميل القائمة فقط لا الإجماليات', async () => {
     mockApi();
     renderPage();

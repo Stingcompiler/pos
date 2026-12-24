@@ -35,6 +35,7 @@ function SectionTitle({ icon, children }) {
 
 function PaymentRow({ payment }) {
   const isRefund = payment.kind === 'refund';
+  const rejected = Boolean(payment.rejected_at);
   const bank = payment.bank_account_name || payment.bank_name;
   return (
     <li className="py-3 border-b border-surface-700 last:border-b-0 text-xs space-y-1.5">
@@ -45,7 +46,7 @@ function PaymentRow({ payment }) {
           </span>
           <span className="text-surface-300">{payment.method_display}</span>
         </div>
-        <span className={`font-bold ${isRefund ? 'text-danger-400' : 'text-white'}`}>
+        <span className={`font-bold ${rejected ? 'text-surface-500 line-through' : isRefund ? 'text-danger-400' : 'text-white'}`}>
           {isRefund ? '−' : ''}{formatCurrency(payment.amount)}
         </span>
       </div>
@@ -58,7 +59,11 @@ function PaymentRow({ payment }) {
           {payment.sender_account_number && (
             <span>المرسل: <span className="font-mono text-surface-200" dir="ltr">{payment.sender_account_number}</span></span>
           )}
-          {payment.verified_at ? (
+          {rejected ? (
+            <span className="text-danger-400">
+              مرفوض: لم يصل المبلغ{payment.rejection_reason ? ` (${payment.rejection_reason})` : ''}
+            </span>
+          ) : payment.verified_at ? (
             <span className="text-success-400 flex items-center gap-1">
               <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
               تم التحقق{payment.verified_by_name ? ` (${payment.verified_by_name})` : ''}

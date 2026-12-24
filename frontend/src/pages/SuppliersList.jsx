@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import Pagination from '../components/sales/Pagination';
 import useDebouncedValue from '../components/sales/useDebouncedValue';
 import usePagedList from '../hooks/usePagedList';
+import { useAuth } from '../context/useAuth';
+import { isPrivilegedRole, toCents } from '../components/sales/salesUtils';
+import { parseMoneyInput } from '../components/cash/cashMath';
+import { apiErrorMessage } from '../utils/api';
+import { formatCurrency } from '../utils/currency';
 import {
   Truck, Plus, Search, Phone, Mail, MapPin, User,
   Loader2, AlertCircle, Eye, RefreshCw
@@ -12,13 +17,29 @@ import {
 const PAGE_SIZE = 24;
 
 export default function SuppliersList() {
+  const { user } = useAuth();
+  const privileged = isPrivilegedRole(user?.role);
   const [searchQuery, setSearchQuery] = useState('');
+  const [onlyOwed, setOnlyOwed] = useState(false);
+  const [totalDebt, setTotalDebt] = useState(null);
   // البحث في الخادم: كان يصفّي الصفحة المحمّلة فقط فلا يجد موردي الصفحات التالية.
   const debouncedSearch = useDebouncedValue(searchQuery.trim());
   const {
-    items: suppliers, count, page, setPage, loading, error: listError, reload: fetchSuppliers,
-  } = usePagedList('suppliers/', { pageSize: PAGE_SIZE, params: { search: debouncedSearch } });
+    items: suppliers, count, page, setPage, loading, error: listError, reload,
+  } = usePagedList('suppliers/', { pageSize: PAGE_SIZE, params: { search: debouncedSearch, has_balance: onlyOwed ? 1 : '' } });
   const [error, setError] = useState('');
+
+  const loadDebt = useCallback(() => {
+    if (!privileged) return;
+    // المجموع معلومة مساعدة: فشله لا يمنع عمل القائمة.
+    api.get('suppliers/debt/').then(({ data }) => setTotalDebt(data.total)).catch(() => setTotalDebt(null));
+  }, [privileged]);
+  useEffect(loadDebt, [loadDebt]);
+
+  const fetchSuppliers = () => {
+    reload();
+    loadDebt();
+  };
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -27,12 +48,19 @@ export default function SuppliersList() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [openingBalance, setOpeningBalance] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleCreateSupplier = async (e) => {
     e.preventDefault();
     if (!companyName || !phoneNumber) {
       setError('اسم الشركة ورقم الهاتف مطلوبان.');
+      return;
+    }
+
+    const opening = openingBalance.trim() ? parseMoneyInput(openingBalance) : '0';
+    if (opening === null) {
+      setError('الرصيد الافتتاحي مبلغ غير صحيح.');
       return;
     }
 
@@ -45,7 +73,8 @@ export default function SuppliersList() {
         phone_number: phoneNumber,
         email: email || null,
         address: address || null,
-        is_active: true
+        is_active: true,
+        ...(privileged ? { opening_balance: opening } : {}),
       };
 
       await api.post('/suppliers/', payload);
@@ -57,10 +86,10 @@ export default function SuppliersList() {
       setPhoneNumber('');
       setEmail('');
       setAddress('');
+      setOpeningBalance('');
       setShowModal(false);
     } catch (err) {
-      console.error(err);
-      setError('فشل تسجيل المورد الجديد. الرجاء التحقق من البيانات.');
+      setError(apiErrorMessage(err, 'فشل تسجيل المورد الجديد. الرجاء التحقق من البيانات.'));
     } finally {
       setSubmitting(false);
     }
@@ -113,8 +142,24 @@ export default function SuppliersList() {
             className="w-full pl-4 pr-10 py-2.5 bg-surface-950/40 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-500 focus:outline-none transition-all"
           />
         </div>
-        <div className="text-xs text-surface-400 font-mono">
-          إجمالي المسجلين: {count} مورد
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-surface-400">
+          {privileged && (
+            <label className="flex items-center gap-2 cursor-pointer text-surface-200">
+              <input
+                type="checkbox"
+                checked={onlyOwed}
+                onChange={(e) => setOnlyOwed(e.target.checked)}
+                className="w-4 h-4 accent-primary-500"
+              />
+              من لهم مستحقات فقط
+            </label>
+          )}
+          {privileged && totalDebt !== null && (
+            <span>
+              المستحق لكل الموردين: <strong className="text-white tabular-nums">{formatCurrency(totalDebt)}</strong>
+            </span>
+          )}
+          <span>عدد الموردين: {count}</span>
         </div>
       </div>
 
@@ -139,10 +184,12 @@ export default function SuppliersList() {
       ) : filteredSuppliers.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center space-y-3">
           <Truck className="w-16 h-16 text-surface-700" />
-          <h3 className="text-white font-bold">{debouncedSearch ? 'لا نتائج لهذا البحث' : 'لا يوجد موردون مسجلون'}</h3>
-          <p className="text-sm text-surface-500 max-w-sm">
-            قم بإضافة المورد الأول للبدء بتسجيل صفقات توريد قطع الغيار.
-          </p>
+          <h3 className="text-white font-bold">{debouncedSearch ? 'لا نتائج لهذا البحث' : onlyOwed ? 'لا مستحقات للموردين' : 'لا يوجد موردون مسجلون'}</h3>
+          {!debouncedSearch && !onlyOwed && (
+            <p className="text-sm text-surface-500 max-w-sm">
+              قم بإضافة المورد الأول للبدء بتسجيل صفقات توريد قطع الغيار.
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -178,6 +225,12 @@ export default function SuppliersList() {
                 <hr className="border-white/5" />
 
                 <div className="space-y-2 text-xs text-surface-300">
+                  {toCents(sup.balance) > 0 && (
+                    <p className="flex items-center justify-between text-sm">
+                      <span className="text-surface-400">المستحق له</span>
+                      <span className="font-bold text-warning-400 tabular-nums">{formatCurrency(sup.balance)}</span>
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5 text-surface-500" />
                     <a href={`tel:${sup.phone_number}`} className="hover:text-primary-400 font-mono">
@@ -305,6 +358,24 @@ export default function SuppliersList() {
                   className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all"
                 />
               </div>
+
+              {privileged && (
+                <div className="space-y-1">
+                  <label htmlFor="new-supplier-opening" className="text-xs text-surface-300 font-bold block">
+                    دين سابق له علينا (اختياري)
+                  </label>
+                  <input
+                    id="new-supplier-opening"
+                    type="text"
+                    inputMode="decimal"
+                    value={openingBalance}
+                    onChange={(e) => setOpeningBalance(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all text-left"
+                    dir="ltr"
+                  />
+                </div>
+              )}
 
               {error && (
                 <div className="p-3 bg-danger-500/10 border border-danger-500/20 text-danger-400 text-xs rounded-xl flex items-center gap-2">
