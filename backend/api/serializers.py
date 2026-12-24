@@ -24,6 +24,7 @@ from .models import (
     DailyClose,
     ExchangeRate,
     Expense,
+    OwnerMovement,
     Payment,
     SaleReturn,
     SaleReturnItem,
@@ -985,6 +986,32 @@ class ExpenseSerializer(serializers.ModelSerializer):
         if method == Expense.Method.CASH:
             attrs['bank_account'] = None
         return attrs
+
+
+class OwnerMovementSerializer(serializers.ModelSerializer):
+    kind_display = serializers.CharField(source='get_kind_display', read_only=True)
+    method_display = serializers.CharField(source='get_method_display', read_only=True)
+    bank_account_name = serializers.CharField(source='bank_account.name', read_only=True, default=None)
+    created_by_name = serializers.CharField(source='created_by.username', read_only=True)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal('0.01'))
+    bank_account = serializers.PrimaryKeyRelatedField(
+        queryset=BankAccount.objects.filter(is_active=True), required=False, allow_null=True,
+    )
+
+    class Meta:
+        model = OwnerMovement
+        fields = [
+            'id', 'date', 'kind', 'kind_display', 'method', 'method_display', 'amount',
+            'bank_account', 'bank_account_name', 'note', 'created_by_name', 'created_at',
+        ]
+        read_only_fields = ['id', 'created_at']
+
+    def create(self, validated_data):
+        try:
+            return services.record_owner_movement(
+                user=self.context['request'].user, day=validated_data.pop('date'), **validated_data)
+        except services.InventoryError as exc:
+            raise business_error(exc)
 
 
 class DailyCloseSerializer(serializers.ModelSerializer):

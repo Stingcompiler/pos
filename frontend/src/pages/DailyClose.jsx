@@ -15,6 +15,7 @@ import StatCard from '../components/cash/StatCard';
 import CashBoxPanel from '../components/cash/CashBoxPanel';
 import BanksTable from '../components/cash/BanksTable';
 import ExpensesPanel from '../components/cash/ExpensesPanel';
+import OwnerCashPanel from '../components/cash/OwnerCashPanel';
 import CloseDayPanel from '../components/cash/CloseDayPanel';
 import RecentCloses from '../components/cash/RecentCloses';
 import DailySummaryPrint from '../components/cash/DailySummaryPrint';
@@ -51,6 +52,9 @@ export default function DailyClose() {
   const [expensesStatus, setExpensesStatus] = useState('loading');
   const [expensesError, setExpensesError] = useState('');
   const expensesSeq = useRef(0);
+
+  // يزيد عند «تحديث» فتعيد لوحة المالك جلب حركتها.
+  const [ownerVersion, setOwnerVersion] = useState(0);
 
   const [closes, setCloses] = useState([]);
   const [closesStatus, setClosesStatus] = useState('loading');
@@ -184,6 +188,7 @@ export default function DailyClose() {
     fetchSummary(date, openingOverride, { quiet: true });
     fetchExpenses(date);
     fetchCloses();
+    setOwnerVersion((version) => version + 1);
   };
 
   // بعد إضافة مصروف أو حذفه يتغيّر النقد المتوقع، فنعيد الملخص مع القائمة.
@@ -345,6 +350,14 @@ export default function DailyClose() {
                 closed={closed}
                 canDelete={isManager}
                 onChanged={handleExpensesChanged}
+              />
+              <OwnerCashPanel
+                key={date}
+                date={date}
+                version={ownerVersion}
+                closed={closed}
+                canDelete={isManager}
+                onChanged={() => fetchSummary(date, openingOverride, { quiet: true })}
               />
             </div>
             <div className="space-y-6">

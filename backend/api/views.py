@@ -1086,6 +1086,7 @@ def reports_sales(request):
     scoped = reports.scoped(start_date)
     figures = reports.period_figures(start_date)
     expenses = reports.expenses_total(timezone.localtime(start_date).date())
+    owner = reports.owner_totals(timezone.localtime(start_date).date())
 
     sale_payments = scoped['sale_payments']
     cash_payments = sale_payments.filter(method=Payment.Method.CASH)
@@ -1134,6 +1135,7 @@ def reports_sales(request):
             'total_profit': float(figures['profit']),
             'expenses_total': float(expenses),
             'net_profit': float(figures['profit'] - expenses),
+            **{key: float(value) for key, value in owner.items()},
             'gross_margin_percent': round(
                 float(figures['profit']) / float(revenue) * 100, 2
             ) if revenue else 0.0,

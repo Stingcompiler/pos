@@ -36,13 +36,16 @@ export function parseMoneyInput(text) {
   return String(Number(cleaned));
 }
 
-/** النقد المتوقع = بداية اليوم + الوارد − المردود − المصروف − المشتريات − سداد الموردين (كلها نقداً). */
+/**
+ * النقد المتوقع = بداية اليوم + الوارد + إيداع المالك − المردود − المصروف − المشتريات
+ * − سداد الموردين − سحب المالك (كلها نقداً).
+ */
 export function expectedCash({
-  opening, cashIn, cashRefunds, cashExpenses, cashPurchases, cashSupplierPayments,
+  opening, cashIn, cashRefunds, cashExpenses, cashPurchases, cashSupplierPayments, cashOwnerIn, cashOwnerOut,
 }) {
   return (
     toCents(opening) + toCents(cashIn) - toCents(cashRefunds) - toCents(cashExpenses) - toCents(cashPurchases)
-    - toCents(cashSupplierPayments)
+    - toCents(cashSupplierPayments) + toCents(cashOwnerIn) - toCents(cashOwnerOut)
   ) / 100;
 }
 
@@ -75,6 +78,12 @@ export const DIFFERENCE_BOX = {
   balanced: 'bg-success-500/10 border-success-500/30',
   shortage: 'bg-danger-500/10 border-danger-500/30',
   overage: 'bg-warning-500/10 border-warning-500/30',
+};
+
+/** حركة المالك: ليست مصروفاً ولا مبيعات. */
+export const OWNER_KINDS = {
+  withdrawal: { label: 'سحب للمالك', source: 'من أين سحب؟', submit: 'تسجيل السحب' },
+  deposit: { label: 'إيداع من المالك', source: 'أين أودع؟', submit: 'تسجيل الإيداع' },
 };
 
 /** بنود المصروفات الشائعة (اقتراحات فقط؛ يمكن كتابة بند آخر). */

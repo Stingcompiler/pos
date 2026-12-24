@@ -48,6 +48,7 @@ describe('expectedCash / cashDifference', () => {
     expect(expectedCash({ ...base, cashPurchases: '30.00' })).toBe(110);
     expect(expectedCash(base)).toBe(140);
     expect(expectedCash({ ...base, cashPurchases: '30.00', cashSupplierPayments: '25' })).toBe(85);
+    expect(expectedCash({ ...base, cashOwnerIn: '20', cashOwnerOut: '60.5' })).toBe(99.5);
   });
 
   it('الفرق موجب للزيادة وسالب للعجز', () => {

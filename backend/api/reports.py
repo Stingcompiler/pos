@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Sum
 
-from .models import Expense, Invoice, InvoiceItem, Payment, SaleReturn, SaleReturnItem
+from .models import Expense, Invoice, InvoiceItem, OwnerMovement, Payment, SaleReturn, SaleReturnItem
 
 ZERO = Decimal('0')
 
@@ -83,6 +83,16 @@ def expenses_total(start_date=None, end_date=None) -> Decimal:
     if end_date is not None:
         expenses = expenses.filter(date__lt=end_date)
     return expenses.aggregate(v=Sum('amount'))['v'] or ZERO
+
+
+def owner_totals(start_date) -> dict:
+    """ما سحبه المالك وما أودعه منذ `start_date` (نقداً وبنكياً). لا يدخلان في الربح."""
+    rows = dict(OwnerMovement.objects.filter(date__gte=start_date).order_by().values_list('kind').annotate(
+        v=Sum('amount')))
+    return {
+        'owner_withdrawals': rows.get(OwnerMovement.Kind.WITHDRAWAL, ZERO),
+        'owner_deposits': rows.get(OwnerMovement.Kind.DEPOSIT, ZERO),
+    }
 
 
 def top_products(start=None, end=None, limit=10) -> list:

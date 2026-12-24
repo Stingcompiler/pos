@@ -112,6 +112,8 @@ function ReportPrintLayout({ data, period, siteName, printedAt }) {
     ['المصروفات', formatCurrency(o.expenses_total)],
     ['صافي الربح', formatCurrency(o.net_profit)],
     ['هامش الربح', fmtPercent(o.gross_margin_percent)],
+    ['سحب المالك (خارج الربح)', formatCurrency(o.owner_withdrawals ?? 0)],
+    ['إيداع المالك (خارج الربح)', formatCurrency(o.owner_deposits ?? 0)],
   ];
   // جدول الملخص بعمودين من الأزواج لتوفير الورق.
   const rows = [];
@@ -425,6 +427,12 @@ export default function Reports() {
                 hint="ربح المبيعات ÷ صافي المبيعات"
               />
             </div>
+            {(o.owner_withdrawals > 0 || o.owner_deposits > 0) && (
+              <p className="text-xs text-surface-400">
+                في الفترة نفسها سحب المالك <strong className="text-surface-200 tabular-nums">{formatCurrency(o.owner_withdrawals)}</strong>
+                {' '}وأودع <strong className="text-surface-200 tabular-nums">{formatCurrency(o.owner_deposits)}</strong>، ولا يدخلان في الربح.
+              </p>
+            )}
           </section>
 
           {/* Periodic breakdown table */}
