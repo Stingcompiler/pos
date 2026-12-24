@@ -9,6 +9,7 @@ import PrintArea from '../components/PrintArea';
 import { apiErrorMessage, fetchAllPages, localDateString } from '../utils/api';
 import { formatCurrency } from '../utils/currency';
 import { parseMoneyInput } from '../components/cash/cashMath';
+import { formatDay } from '../components/cash/format';
 import { ErrorState, InlineAlert, LoadingState, PageHeader } from '../components/cash/PageStates';
 import StatCard from '../components/cash/StatCard';
 import CashBoxPanel from '../components/cash/CashBoxPanel';
@@ -284,6 +285,27 @@ export default function DailyClose() {
             )}
             <span className="text-surface-400 text-xs">العملة: {summary.currency}</span>
           </div>
+
+          {!closed && summary.unclosed_days?.length > 0 && (
+            <div role="status" className="p-4 rounded-xl bg-warning-500/10 border border-warning-500/20 text-warning-400 text-sm space-y-2">
+              <p>
+                أيام سابقة فيها حركة نقدية ولم تُقفل. أُضيفت حركتها إلى نقد البداية، لكن أي عجز أو زيادة فيها سيظهر
+                في هذا اليوم. الأفضل إقفالها أولاً:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {summary.unclosed_days.map((day) => (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => changeDate(day)}
+                    className="px-3 py-1.5 rounded-lg bg-warning-500/10 hover:bg-warning-500/20 border border-warning-500/20 text-xs font-semibold transition cursor-pointer"
+                  >
+                    {formatDay(day)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
             <StatCard

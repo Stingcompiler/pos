@@ -130,6 +130,8 @@ export function buildSupplyDealPayload({
   foreignUnitCost,
   exchangeRate,
   invoiceReference,
+  paymentMethod,
+  bankAccount,
 }) {
   const payload = {
     supplier: Number(supplier),
@@ -137,6 +139,8 @@ export function buildSupplyDealPayload({
     quantity_added: parseInt(quantity, 10),
     invoice_reference: String(invoiceReference ?? '').trim() || null,
   };
+  if (paymentMethod) payload.payment_method = paymentMethod;
+  if (paymentMethod === 'bank') payload.bank_account = Number(bankAccount);
   if (currency && currency !== BASE_CURRENCY) {
     payload.currency = currency;
     payload.foreign_unit_cost = String(foreignUnitCost ?? '').trim();

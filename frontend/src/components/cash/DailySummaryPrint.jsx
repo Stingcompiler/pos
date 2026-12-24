@@ -44,6 +44,7 @@ export default function DailySummaryPrint({ summary: liveSummary, expenses, sett
     ? close.expected_cash
     : expectedCash({
       opening, cashIn: summary.cash_in, cashRefunds: summary.cash_refunds, cashExpenses: summary.cash_expenses,
+      cashPurchases: summary.cash_purchases,
     });
   const expensesTotal = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0) / 100;
 
@@ -82,6 +83,7 @@ export default function DailySummaryPrint({ summary: liveSummary, expenses, sett
             <Row label="+ نقد وارد (مبيعات وتحصيلات)" value={formatCurrency(summary.cash_in)} />
             <Row label="− ردّ نقدي للمرتجعات" value={formatCurrency(summary.cash_refunds)} />
             <Row label="− مصروفات نقدية" value={formatCurrency(summary.cash_expenses)} />
+            <Row label="− بضاعة دُفعت نقداً للموردين" value={formatCurrency(summary.cash_purchases ?? 0)} />
             <Row label="= النقد المتوقع" value={formatCurrency(expected)} strong />
             {close && (
               <>

@@ -201,7 +201,7 @@ export default function CarModels() {
 
       {/* Modal */}
       {showModal && (
-        <ModalShell title={editing ? 'تعديل موديل سيارة' : 'إضافة موديل جديد'} onClose={() => setShowModal(false)} busy={saving} maxWidth="max-w-md">
+        <ModalShell title={editing ? 'تعديل موديل سيارة' : 'إضافة موديل جديد'} onClose={() => setShowModal(false)} busy={saving} maxWidth="max-w-md" closeOnBackdrop>
             {error && <div role="alert" className="p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm animate-fade-in">{error}</div>}
             
             <form onSubmit={handleSave} className="space-y-4">
