@@ -21,7 +21,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as ModelValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
 from .models import (
@@ -63,6 +63,10 @@ class PriceChanged(PaymentError):
     def __init__(self, message, total):
         super().__init__(message)
         self.total = total
+
+
+# طرق دفع التوريد التي تظهر في ملخص اليوم (الدرج أو الحساب البنكي).
+SUPPLY_PAID_FROM_SHOP = (SupplyDeal.PaymentMethod.CASH, SupplyDeal.PaymentMethod.BANK)
 
 
 def ensure_day_open(day=None) -> None:
@@ -277,6 +281,14 @@ def customer_balance(customer) -> Decimal:
     return (credit or Decimal('0')) - (collected or Decimal('0')) - (returned or Decimal('0'))
 
 
+def _unverified_transfers(customer) -> Decimal:
+    """تحويلات واردة من العميل لم تُطابق بعد بكشف البنك (بيع أو تحصيل)."""
+    return Payment.objects.filter(
+        customer=customer, method=Payment.Method.BANK, verified_at__isnull=True,
+        kind__in=[Payment.Kind.SALE, Payment.Kind.COLLECTION],
+    ).aggregate(v=Sum('amount'))['v'] or Decimal('0')
+
+
 def annotate_customer_balances(queryset):
     """رصيد كل عميل كحقل annotated_balance في استعلام واحد (لقوائم العملاء)."""
     zero = Value(Decimal('0'), output_field=DecimalField(max_digits=14, decimal_places=2))
@@ -365,6 +377,18 @@ def _check_credit_limit(customer, extra_credit: Decimal) -> None:
     if customer is None:
         raise PaymentError('البيع الآجل يتطلب اختيار العميل.')
     balance = customer_balance(customer)
+    if balance < 0:
+        # رصيد دائن مصدره تحويل غير مطابق ليس مالاً مؤكداً: شراء بإشعار مزيف ثم
+        # إرجاع البضاعة إلى الحساب كان يصنع رصيداً يُشترى به. لا يُستخدم قبل
+        # المطابقة، ولا يتحول التحويل غير المطابق إلى دين (الحد الأعلى صفر).
+        unverified = _unverified_transfers(customer)
+        confirmed = min(balance + unverified, Decimal('0'))
+        if confirmed + extra_credit > max(customer.credit_limit, Decimal('0')) >= balance + extra_credit:
+            raise PaymentError(
+                f"رصيد العميل '{customer.name}' الدائن ({-balance}) يعتمد على تحويلات غير مطابقة "
+                f"({unverified}). طابقها مع كشف البنك أولاً، أو حصّل المبلغ الآن."
+            )
+        balance = confirmed
     if balance + extra_credit <= 0:
         # رصيد دائن للعميل (من مرتجع خُصم لحسابه) يغطي المبلغ: يُستخدم دون حد ائتمان.
         return
@@ -870,6 +894,8 @@ def create_supply_deal(
     currency=None,
     foreign_unit_cost=None,
     exchange_rate=None,
+    payment_method='',
+    bank_account=None,
 ) -> SupplyDeal:
     """
     تسجيل عملية توريد: زيادة المخزون + تحديث متوسط التكلفة، بشكل ذرّي.
@@ -877,8 +903,22 @@ def create_supply_deal(
     الشراء بعملة أجنبية (`currency` + `foreign_unit_cost`) يُحوَّل إلى الجنيه
     بسعر الصرف الممرّر أو آخر سعر مسجّل، ويصبح تكلفة الاستبدال الجديدة للقطعة
     التي يُحسب منها سعر البيع عند تحديث الأسعار.
+
+    `payment_method` يحدد أثر الثمن على الصندوق: النقدي يُخصم من النقد المتوقع
+    في الدرج، والبنكي يظهر صادراً من `bank_account`، والآجل وما دُفع من خارج
+    الصندوق بلا أثر.
     """
     quantity_added = int(quantity_added)
+    payment_method = payment_method or ''
+    if payment_method and payment_method not in SupplyDeal.PaymentMethod.values:
+        raise PaymentError('طريقة دفع التوريد غير صالحة.')
+    if payment_method == SupplyDeal.PaymentMethod.BANK:
+        if bank_account is None:
+            raise PaymentError('حدّد الحساب البنكي الذي دُفع منه التوريد.')
+    else:
+        bank_account = None
+    if payment_method in SUPPLY_PAID_FROM_SHOP:
+        ensure_day_open()
     currency = (currency or '').strip().upper()
     if currency == settings.BASE_CURRENCY:
         currency = ''
@@ -921,6 +961,8 @@ def create_supply_deal(
             currency=currency,
             foreign_unit_cost=foreign_unit_cost,
             exchange_rate=exchange_rate,
+            payment_method=payment_method,
+            bank_account=bank_account,
             previous_purchase_price=part.purchase_price,
             previous_cost_currency=part.cost_currency,
             previous_foreign_cost=part.foreign_cost,
@@ -987,6 +1029,9 @@ def delete_supply_deal(deal: SupplyDeal, *, user=None) -> None:
     """
     with transaction.atomic():
         deal = SupplyDeal.objects.select_for_update().get(pk=deal.pk)
+        if deal.payment_method in SUPPLY_PAID_FROM_SHOP:
+            # حذفه يغيّر حركة صندوق يوم استلامه: لا يُمسّ يوم مُقفل.
+            ensure_day_open(timezone.localdate(deal.date_received))
         part = _lock_part(deal.spare_part_id)
 
         if not _supply_is_latest_movement(part, deal):
@@ -1167,7 +1212,7 @@ def _create_sale_return(*, invoice, items, refund_method, user, reason, transfer
                     raise PaymentError(
                         f"المبلغ المردود ({total}) يتجاوز المدفوع المؤكد ({refundable}): الفاتورة "
                         f"مدفوعة بتحويل غير مطابق ({unverified}). طابق التحويل مع كشف البنك أولاً، "
-                        "أو اخصم المبلغ من حساب العميل."
+                        "أو اخصم المبلغ من حساب العميل (لا يُستخدم الرصيد قبل المطابقة)."
                     )
                 raise PaymentError(
                     f"المبلغ المردود ({total}) أكبر مما دُفع من الفاتورة ولم يُرد بعد "
@@ -1217,9 +1262,47 @@ def day_bounds(day):
 
 
 def default_opening_cash(day) -> Decimal:
-    """نقد بداية اليوم = النقد المعدود في آخر إقفال سابق (يبقى في الدرج)."""
+    """
+    نقد بداية اليوم = النقد المعدود في آخر إقفال سابق + صافي النقد في الأيام
+    التي لم تُقفل بعده. بدون الجزء الثاني كان نسيان إقفال يوم يُظهر في اليوم
+    التالي زيادة أو عجزاً لا وجود له.
+    """
     previous = DailyClose.objects.filter(date__lt=day).order_by('-date').first()
-    return previous.counted_cash if previous else Decimal('0')
+    if previous is None:
+        return Decimal('0')
+    return previous.counted_cash + sum(unclosed_cash_days(day).values(), Decimal('0'))
+
+
+def unclosed_cash_days(day) -> dict:
+    """
+    أيام فيها حركة نقدية بعد آخر إقفال وقبل `day`: {date: صافي النقد}.
+    فارغ إن لم يسبق `day` أي إقفال (المحل لم يبدأ استخدام اليومية).
+    """
+    previous = DailyClose.objects.filter(date__lt=day).order_by('-date').first()
+    if previous is None:
+        return {}
+    first = previous.date + timedelta(days=1)
+    start, end = day_bounds(first)[0], day_bounds(day)[0]
+    net = {}
+
+    def add(rows, sign):
+        for row_day, amount in rows:
+            net[row_day] = net.get(row_day, Decimal('0')) + sign * amount
+
+    def by_day(qs, moment, field):
+        return qs.filter(**{f'{moment}__gte': start, f'{moment}__lt': end}).annotate(
+            row_day=TruncDate(moment),
+        ).values('row_day').annotate(v=Sum(field)).order_by('row_day').values_list('row_day', 'v')
+
+    cash = Payment.objects.filter(method=Payment.Method.CASH)
+    add(by_day(cash.exclude(kind=Payment.Kind.REFUND), 'created_at', 'amount'), 1)
+    add(by_day(cash.filter(kind=Payment.Kind.REFUND), 'created_at', 'amount'), -1)
+    add(by_day(SupplyDeal.objects.filter(payment_method=SupplyDeal.PaymentMethod.CASH),
+               'date_received', 'total_cost'), -1)
+    add(Expense.objects.filter(
+        method=Expense.Method.CASH, date__gte=first, date__lt=day,
+    ).values('date').annotate(v=Sum('amount')).order_by('date').values_list('date', 'v'), -1)
+    return dict(sorted(net.items()))
 
 
 def daily_summary(day, opening_cash=None) -> dict:
@@ -1243,6 +1326,8 @@ def daily_summary(day, opening_cash=None) -> dict:
     cash_in = total(money_in.filter(method=Payment.Method.CASH))
     cash_refunds = total(refunds.filter(method=Payment.Method.CASH))
     cash_expenses = total(expenses.filter(method=Expense.Method.CASH))
+    purchases = SupplyDeal.objects.filter(date_received__gte=start, date_received__lt=end)
+    cash_purchases = total(purchases.filter(payment_method=SupplyDeal.PaymentMethod.CASH), 'total_cost')
 
     banks = {}
     for payment in payments.filter(method=Payment.Method.BANK).select_related('bank_account'):
@@ -1261,6 +1346,11 @@ def daily_summary(day, opening_cash=None) -> dict:
         row = banks.setdefault(name, {'bank': name, 'in': Decimal('0'), 'out': Decimal('0'),
                                       'count': 0, 'unverified': 0})
         row['out'] += expense.amount
+    for deal in purchases.filter(payment_method=SupplyDeal.PaymentMethod.BANK).select_related('bank_account'):
+        name = deal.bank_account.name if deal.bank_account else 'غير محدد'
+        row = banks.setdefault(name, {'bank': name, 'in': Decimal('0'), 'out': Decimal('0'),
+                                      'count': 0, 'unverified': 0})
+        row['out'] += deal.total_cost
 
     return {
         'date': day.isoformat(),
@@ -1276,7 +1366,9 @@ def daily_summary(day, opening_cash=None) -> dict:
         'cash_in': cash_in,
         'cash_refunds': cash_refunds,
         'cash_expenses': cash_expenses,
-        'expected_cash': opening_cash + cash_in - cash_refunds - cash_expenses,
+        'cash_purchases': cash_purchases,
+        'expected_cash': opening_cash + cash_in - cash_refunds - cash_expenses - cash_purchases,
+        'unclosed_days': [row_day.isoformat() for row_day in unclosed_cash_days(day)],
         'banks': sorted(banks.values(), key=lambda row: row['bank']),
         'closed': DailyClose.objects.filter(date=day).exists(),
     }

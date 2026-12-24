@@ -36,9 +36,11 @@ export function parseMoneyInput(text) {
   return String(Number(cleaned));
 }
 
-/** النقد المتوقع = بداية اليوم + الوارد نقداً − المردود نقداً − المصروف نقداً. */
-export function expectedCash({ opening, cashIn, cashRefunds, cashExpenses }) {
-  return (toCents(opening) + toCents(cashIn) - toCents(cashRefunds) - toCents(cashExpenses)) / 100;
+/** النقد المتوقع = بداية اليوم + الوارد − المردود − المصروف − المشتريات (كلها نقداً). */
+export function expectedCash({ opening, cashIn, cashRefunds, cashExpenses, cashPurchases }) {
+  return (
+    toCents(opening) + toCents(cashIn) - toCents(cashRefunds) - toCents(cashExpenses) - toCents(cashPurchases)
+  ) / 100;
 }
 
 /** الفرق = المعدود − المتوقع: موجب زيادة في الدرج، سالب عجز. */

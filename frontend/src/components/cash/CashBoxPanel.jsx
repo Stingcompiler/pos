@@ -3,7 +3,7 @@ import { formatCurrency } from '../../utils/currency';
 import { cashDifference, expectedCash, toCents } from './cashMath';
 
 /**
- * حساب الدرج: بداية اليوم + الوارد نقداً − المردود − المصروف = المتوقع.
+ * حساب الدرج: بداية اليوم + الوارد نقداً − المردود − المصروف − المشتريات = المتوقع.
  *
  * نقد بداية اليوم قابل للتعديل قبل الإقفال (الافتراضي ما عُدّ في آخر إقفال)؛
  * بعد الإقفال يُعرض كما حُفظ في سجل الإقفال.
@@ -22,6 +22,7 @@ export default function CashBoxPanel({
     cashIn: summary.cash_in,
     cashRefunds: summary.cash_refunds,
     cashExpenses: summary.cash_expenses,
+    cashPurchases: summary.cash_purchases,
   });
   const expected = closed ? liveExpected : summary.expected_cash;
   const drift = closed ? cashDifference(liveExpected, close.expected_cash) : 0;
@@ -30,6 +31,7 @@ export default function CashBoxPanel({
     { sign: '+', label: 'نقد وارد (مبيعات وتحصيلات)', value: summary.cash_in, tone: 'text-success-400' },
     { sign: '−', label: 'ردّ نقدي للمرتجعات', value: summary.cash_refunds, tone: 'text-danger-400' },
     { sign: '−', label: 'مصروفات نقدية', value: summary.cash_expenses, tone: 'text-danger-400' },
+    { sign: '−', label: 'بضاعة دُفعت نقداً للموردين', value: summary.cash_purchases ?? 0, tone: 'text-danger-400' },
   ];
 
   return (
@@ -47,7 +49,7 @@ export default function CashBoxPanel({
             <label htmlFor="opening-cash" className="text-surface-300">
               نقد بداية اليوم
               <span className="block text-[11px] text-surface-500">
-                الافتراضي: النقد المعدود في آخر إقفال سابق. عدّله إن تغيّر الدرج.
+                الافتراضي: النقد المعدود في آخر إقفال، مع حركة الأيام غير المُقفلة بعده. عدّله إن تغيّر الدرج.
               </span>
             </label>
           )}

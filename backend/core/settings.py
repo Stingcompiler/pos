@@ -336,6 +336,9 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': True,
+    # رمز الدخول يحمل بصمة كلمة المرور: تغييرها يُبطل الجلسات القائمة فوراً لا
+    # بعد انتهاء عمر الرمز.
+    'CHECK_REVOKE_TOKEN': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 

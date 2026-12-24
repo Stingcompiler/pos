@@ -72,6 +72,18 @@ afterEach(() => {
 });
 
 describe('صفحة إقفال اليومية', () => {
+  it('تنبّه إلى الأيام غير المُقفلة وتنتقل إليها', async () => {
+    mockApi();
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url, config) => (url === 'daily-summary/'
+      ? Promise.resolve({ data: { ...SUMMARY, unclosed_days: ['2026-10-05'] } })
+      : base(url, config)));
+    renderPage();
+    expect(await screen.findByText(/لم تُقفل/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /أكتوبر/ }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('daily-summary/', { params: { date: '2026-10-05' } }));
+  });
+
   it('تعرض الملخص والنقد المتوقع وتعيد الحساب عند تعديل نقد البداية', async () => {
     mockApi();
     renderPage();

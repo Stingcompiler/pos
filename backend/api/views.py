@@ -58,7 +58,7 @@ from .models import (
     StockMovement,
 )
 from .serializers import (
-    UserSerializer, UserCreateSerializer,
+    UserSerializer, UserCreateSerializer, user_change_error,
     CategorySerializer, CarModelSerializer,
     SparePartSerializer, SparePartListSerializer,
     InvoiceSerializer, InvoiceListSerializer,
@@ -366,6 +366,15 @@ class UserViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         if self.action == 'create':
             return UserCreateSerializer
         return UserSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        target = self.get_object()
+        error = user_change_error(request.user, target)
+        if target.pk == request.user.pk:
+            error = 'لا يمكنك حذف حسابك بنفسك.'
+        if error:
+            return Response({'detail': error}, status=status.HTTP_400_BAD_REQUEST)
+        return super().destroy(request, *args, **kwargs)
 
 
 class CategoryViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
@@ -933,7 +942,7 @@ class CustomerViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 
 class SupplierViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     """CRUD for suppliers."""
-    queryset = Supplier.objects.all().prefetch_related('supplied_parts', 'deals')
+    queryset = Supplier.objects.all().prefetch_related('supplied_parts', 'deals__bank_account')
     serializer_class = SupplierSerializer
     permission_classes = [IsAuthenticated, RoleBasedPermission]
     search_fields = ['company_name', 'contact_person', 'phone_number', 'address']
@@ -950,7 +959,7 @@ class SupplierViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
 
 class SupplyDealViewSet(viewsets.ModelViewSet):
     """CRUD for supply deals/restock entries — stock changes go through services."""
-    queryset = SupplyDeal.objects.select_related('supplier', 'spare_part')
+    queryset = SupplyDeal.objects.select_related('supplier', 'spare_part', 'bank_account')
     serializer_class = SupplyDealSerializer
     permission_classes = [IsAuthenticated, RoleBasedPermission]
     search_fields = ['invoice_reference', 'spare_part__name', 'supplier__company_name']

@@ -7,12 +7,20 @@
 """
 
 from django.db import models
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
 
 from .storage import private_storage
 from .validators import validate_image_upload
+
+
+class CustomUserManager(UserManager):
+    """createsuperuser ينشئ مديراً: بالدور الافتراضي (موظف) تُغلق لوحة النظام على صاحبه."""
+
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('role', CustomUser.Role.MANAGER)
+        return super().create_superuser(username, email, password, **extra_fields)
 
 
 class CustomUser(AbstractUser):
@@ -29,6 +37,8 @@ class CustomUser(AbstractUser):
         default=Role.EMPLOYEE,
         verbose_name='الدور',
     )
+
+    objects = CustomUserManager()
 
     class Meta:
         verbose_name = 'مستخدم'
@@ -606,6 +616,12 @@ class ContactMessage(models.Model):
 class SupplyDeal(models.Model):
     """Restocking deals from a supplier."""
 
+    class PaymentMethod(models.TextChoices):
+        CASH = 'cash', 'نقداً من الصندوق'
+        BANK = 'bank', 'تحويل بنكي'
+        CREDIT = 'credit', 'آجل (لم يُدفع بعد)'
+        EXTERNAL = 'external', 'دُفع من خارج الصندوق'
+
     # PROTECT لا CASCADE: مستند التوريد يفسّر مصدر الرصيد وتكلفته، فحذف
     # المورد أو القطعة لا يجوز أن يمحوه. المورد المنتهي يُعطَّل بدل حذفه.
     supplier = models.ForeignKey(
@@ -639,6 +655,15 @@ class SupplyDeal(models.Model):
         null=True,
         blank=True,
         verbose_name='الرقم المرجعي للفاتورة',
+    )
+    # من أين دُفع الثمن: النقدي يخرج من النقد المتوقع في الدرج، والبنكي يظهر
+    # صادراً من حسابه. فارغ = توريد مسجّل قبل إضافة الحقل (بلا أثر على الصندوق).
+    payment_method = models.CharField(
+        max_length=10, choices=PaymentMethod.choices, blank=True, default='', verbose_name='طريقة الدفع',
+    )
+    bank_account = models.ForeignKey(
+        'BankAccount', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='supply_deals', verbose_name='الحساب البنكي',
     )
     # الشراء بعملة أجنبية: purchase_price (بالجنيه) = التكلفة الأجنبية × سعر
     # الصرف المسجّل هنا وقت التوريد.

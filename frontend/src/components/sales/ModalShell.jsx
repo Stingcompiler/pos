@@ -1,22 +1,29 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 /**
  * إطار نافذة حوار موحّد: عنوان مربوط بـ aria-labelledby، زر إغلاق بوصف،
  * وإغلاق بزر Escape (إلا أثناء الإرسال حتى لا تضيع نتيجة العملية).
+ * closeOnBackdrop: إغلاق بالنقر خارج النافذة، للنماذج القصيرة فقط.
  */
-export default function ModalShell({ title, icon: Icon, onClose, busy = false, maxWidth = 'max-w-lg', children }) {
+export default function ModalShell({ title, icon: Icon, onClose, busy = false, maxWidth = 'max-w-lg', closeOnBackdrop = false, children }) {
   const titleId = useId();
   const dialogRef = useRef(null);
+  const initialFocusRef = useRef(null);
+  // يُلتقط أثناء أول تصيير: autoFocus ينقل التركيز قبل أن تعمل التأثيرات.
+  const [opener] = useState(() => document.activeElement);
 
   useEffect(() => {
     // نقل التركيز إلى النافذة حتى يبدأ مستخدم لوحة المفاتيح منها، وإعادته لمشغّلها عند الإغلاق.
-    const opener = document.activeElement;
-    dialogRef.current?.focus();
+    const dialog = dialogRef.current;
+    // حقل بـ autoFocus داخل النافذة أخذ التركيز بالفعل: لا نسحبه منه. يُحفظ لأن
+    // StrictMode يعيد تشغيل التأثير بعد أن أعاد التنظيف التركيز إلى المشغّل.
+    initialFocusRef.current ??= dialog?.contains(document.activeElement) ? document.activeElement : dialog;
+    initialFocusRef.current?.focus();
     return () => {
       if (opener instanceof HTMLElement && document.contains(opener)) opener.focus();
     };
-  }, []);
+  }, [opener]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -27,7 +34,13 @@ export default function ModalShell({ title, icon: Icon, onClose, busy = false, m
   }, [onClose, busy]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-sm animate-fade-in">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-sm animate-fade-in"
+      // mousedown لا click: تحديد نص ينتهي خارج النافذة لا يغلقها.
+      onMouseDown={(event) => {
+        if (closeOnBackdrop && !busy && event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
         ref={dialogRef}
         role="dialog"

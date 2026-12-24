@@ -43,6 +43,12 @@ describe('expectedCash / cashDifference', () => {
       .toBe(15800.25);
   });
 
+  it('يخصم البضاعة المدفوعة نقداً، وغيابها (لقطة إقفال قديمة) صفر', () => {
+    const base = { opening: '100', cashIn: '50', cashRefunds: '0', cashExpenses: '10' };
+    expect(expectedCash({ ...base, cashPurchases: '30.00' })).toBe(110);
+    expect(expectedCash(base)).toBe(140);
+  });
+
   it('الفرق موجب للزيادة وسالب للعجز', () => {
     expect(cashDifference('15800.25', 15800.25)).toBe(0);
     expect(cashDifference('15700', '15800.25')).toBe(-100.25);

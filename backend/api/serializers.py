@@ -9,9 +9,11 @@ from decimal import Decimal
 
 from rest_framework import serializers, status
 from rest_framework.exceptions import APIException
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 
 from . import services
@@ -103,13 +105,57 @@ def business_error(exc):
 # المستخدمون
 # ─────────────────────────────────────────────────────────────────────────────
 
+def user_change_error(actor, target):
+    """سبب منع `actor` من تعديل حساب `target` أو حذفه، أو None."""
+    if target.is_superuser and not actor.is_superuser:
+        return 'هذا حساب مسؤول النظام؛ لا يعدّله إلا مسؤول نظام.'
+    return None
+
+
 class UserSerializer(serializers.ModelSerializer):
-    """Serializer for the CustomUser model."""
+    """عرض المستخدم وتعديله: الدور، وتعطيل الحساب، وتعيين كلمة مرور جديدة."""
+
+    password = serializers.CharField(write_only=True, required=False, min_length=8)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'role']
+        fields = [
+            'id', 'username', 'email', 'first_name', 'last_name', 'role', 'is_active', 'password',
+        ]
         read_only_fields = ['id']
+
+    def validate(self, attrs):
+        target, actor = self.instance, self.context['request'].user
+        error = user_change_error(actor, target)
+        if error:
+            raise serializers.ValidationError({'detail': error})
+        # المدير لا يُقفل النظام على نفسه: يبقى دائماً مدير نشط واحد على الأقل.
+        if target.pk == actor.pk and (
+            not attrs.get('is_active', True) or attrs.get('role', target.role) != target.role
+        ):
+            raise serializers.ValidationError({'detail': 'لا يمكنك تعطيل حسابك أو تغيير دورك بنفسك.'})
+        if 'password' in attrs:
+            candidate = User(**{
+                name: attrs.get(name, getattr(target, name))
+                for name in ('username', 'first_name', 'last_name', 'email')
+            })
+            try:
+                validate_password(attrs['password'], candidate)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({'password': list(exc.messages)})
+        return attrs
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password', None)
+        with transaction.atomic():
+            if password:
+                instance.set_password(password)
+            user = super().update(instance, validated_data)
+            if password or not user.is_active:
+                # من عُطّل أو تغيّرت كلمة مروره لا يجدّد جلسته من أي جهاز.
+                for token in OutstandingToken.objects.filter(user=user):
+                    BlacklistedToken.objects.get_or_create(token=token)
+        return user
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
@@ -654,6 +700,8 @@ class SupplyDealSerializer(HidesCostFieldsMixin, serializers.ModelSerializer):
 
     supplier_name = serializers.CharField(source='supplier.company_name', read_only=True)
     spare_part_name = serializers.CharField(source='spare_part.name', read_only=True)
+    payment_method_display = serializers.CharField(source='get_payment_method_display', read_only=True)
+    bank_account_name = serializers.CharField(source='bank_account.name', read_only=True, default=None)
     cost_fields = ('purchase_price', 'total_cost', 'foreign_unit_cost', 'exchange_rate')
 
     class Meta:
@@ -662,6 +710,7 @@ class SupplyDealSerializer(HidesCostFieldsMixin, serializers.ModelSerializer):
             'id', 'supplier', 'supplier_name', 'spare_part', 'spare_part_name',
             'quantity_added', 'purchase_price', 'currency', 'foreign_unit_cost', 'exchange_rate',
             'total_cost', 'date_received', 'invoice_reference',
+            'payment_method', 'payment_method_display', 'bank_account', 'bank_account_name',
         ]
         read_only_fields = ['id', 'total_cost', 'date_received']
         extra_kwargs = {'purchase_price': {'required': False}}
@@ -678,6 +727,8 @@ class SupplyDealSerializer(HidesCostFieldsMixin, serializers.ModelSerializer):
                 currency=validated_data.get('currency'),
                 foreign_unit_cost=validated_data.get('foreign_unit_cost'),
                 exchange_rate=validated_data.get('exchange_rate'),
+                payment_method=validated_data.get('payment_method'),
+                bank_account=validated_data.get('bank_account'),
                 user=user,
             )
         except services.InventoryError as exc:

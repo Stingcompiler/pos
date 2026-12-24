@@ -126,6 +126,15 @@ describe('buildSupplyDealPayload', () => {
     expect(payload).not.toHaveProperty('purchase_price');
   });
 
+  it('يرسل طريقة الدفع، والحساب البنكي للتحويل فقط', () => {
+    const deal = { ...base, currency: '', purchasePrice: '100', bankAccount: '4' };
+    expect(buildSupplyDealPayload({ ...deal, paymentMethod: 'bank' }))
+      .toMatchObject({ payment_method: 'bank', bank_account: 4 });
+    const cash = buildSupplyDealPayload({ ...deal, paymentMethod: 'cash' });
+    expect(cash.payment_method).toBe('cash');
+    expect(cash).not.toHaveProperty('bank_account');
+  });
+
   it('العملة الأساسية تُعامل كشراء بالجنيه', () => {
     const payload = buildSupplyDealPayload({ ...base, currency: 'SDG', purchasePrice: '100' });
     expect(payload).not.toHaveProperty('currency');

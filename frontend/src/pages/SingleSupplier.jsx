@@ -22,6 +22,25 @@ import { DATE_LOCALE } from '../utils/dates';
 
 const PRIVILEGED_ROLES = ['manager', 'supervisor'];
 
+const SUPPLY_PAYMENT_METHODS = [
+  {
+    value: 'cash',
+    label: 'نقداً من الصندوق',
+    hint: 'يُخصم من النقد المتوقع في الصندوق اليوم. لا تسجّله مصروفاً أيضاً.',
+  },
+  { value: 'bank', label: 'تحويل بنكي', hint: 'يظهر صادراً من الحساب في ملخص اليوم.' },
+  {
+    value: 'credit',
+    label: 'آجل (لم يُدفع بعد)',
+    hint: 'لا يؤثر على الصندوق. النظام لا يتابع ديون الموردين بعد: احتفظ بها في دفترك.',
+  },
+  {
+    value: 'external',
+    label: 'دُفع من خارج الصندوق',
+    hint: 'مثل الدفع بالدولار نقداً أو من مال المالك. لا يؤثر على الصندوق.',
+  },
+];
+
 const dealDateFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
   year: 'numeric',
   month: 'long',
@@ -85,6 +104,9 @@ export default function SingleSupplier() {
   const [foreignUnitCost, setForeignUnitCost] = useState('');
   const [exchangeRate, setExchangeRate] = useState('');
   const [invoiceRef, setInvoiceRef] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [bankAccount, setBankAccount] = useState('');
+  const [bankAccounts, setBankAccounts] = useState([]);
   const [submittingDeal, setSubmittingDeal] = useState(false);
   const [dealError, setDealError] = useState('');
   const [latestRates, setLatestRates] = useState({ currencies: [], rates: {} });
@@ -137,6 +159,14 @@ export default function SingleSupplier() {
     }
   }, []);
 
+  const loadBankAccounts = useCallback(async () => {
+    try {
+      setBankAccounts(await fetchAllPages('bank-accounts/', { active: 1 }));
+    } catch (err) {
+      setDealError(apiErrorMessage(err, 'تعذّر تحميل الحسابات البنكية.'));
+    }
+  }, []);
+
   const openEditModal = () => {
     setCompanyName(supplier.company_name);
     setContactPerson(supplier.contact_person || '');
@@ -157,10 +187,13 @@ export default function SingleSupplier() {
     setForeignUnitCost('');
     setExchangeRate('');
     setInvoiceRef('');
+    setPaymentMethod('');
+    setBankAccount('');
     setDealError('');
     setShowRestockModal(true);
     if (!partsLoaded) loadParts();
     loadRates();
+    loadBankAccounts();
   };
 
   const handleUpdateSupplier = async (e) => {
@@ -236,6 +269,11 @@ export default function SingleSupplier() {
       return;
     }
 
+    if (!paymentMethod || (paymentMethod === 'bank' && !bankAccount)) {
+      setDealError(paymentMethod ? 'اختر الحساب البنكي الذي دُفع منه.' : 'حدّد كيف دُفع ثمن البضاعة.');
+      return;
+    }
+
     try {
       setSubmittingDeal(true);
       setDealError('');
@@ -248,6 +286,8 @@ export default function SingleSupplier() {
         foreignUnitCost,
         exchangeRate,
         invoiceReference: invoiceRef,
+        paymentMethod,
+        bankAccount,
       });
 
       await api.post('supply-deals/', payload);
@@ -324,7 +364,7 @@ export default function SingleSupplier() {
   const deals = supplier.deals || [];
   // حقول التكلفة يحذفها الخادم لغير المدير والمشرف؛ نعرض أعمدتها فقط إن وصلت.
   const dealsHaveCosts = deals.some((deal) => 'purchase_price' in deal);
-  const dealColumns = 5 + (dealsHaveCosts ? 2 : 0) + (isManager ? 1 : 0);
+  const dealColumns = 6 + (dealsHaveCosts ? 2 : 0) + (isManager ? 1 : 0);
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -564,6 +604,7 @@ export default function SingleSupplier() {
                     <th scope="col" className="p-4 text-center">عملة الشراء</th>
                     {dealsHaveCosts && <th scope="col" className="p-4 text-left">تكلفة الوحدة (ج.س)</th>}
                     {dealsHaveCosts && <th scope="col" className="p-4 text-left font-bold text-primary-400">التكلفة الإجمالية (ج.س)</th>}
+                    <th scope="col" className="p-4 text-center">الدفع</th>
                     <th scope="col" className="p-4 text-center">مرجع الفاتورة</th>
                     {isManager && <th scope="col" className="p-4 text-center">إجراء</th>}
                   </tr>
@@ -600,6 +641,12 @@ export default function SingleSupplier() {
                           {formatCurrency(deal.total_cost)}
                         </td>
                       )}
+                      <td className="p-4 text-center whitespace-nowrap">
+                        {deal.payment_method_display || <span className="text-surface-500">غير محدد</span>}
+                        {deal.bank_account_name && (
+                          <span className="block text-[10px] text-surface-500 mt-0.5">{deal.bank_account_name}</span>
+                        )}
+                      </td>
                       <td className="p-4 text-center">
                         {deal.invoice_reference ? (
                           <span className="font-mono bg-white/5 text-surface-300 px-2 py-0.5 rounded-full border border-white/5">
@@ -984,6 +1031,50 @@ export default function SingleSupplier() {
                   </div>
                 </div>
               )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label htmlFor="restock-payment" className="text-xs text-surface-300 font-bold block">
+                    كيف دُفع الثمن؟ <span className="text-primary-400">*</span>
+                  </label>
+                  <select
+                    id="restock-payment"
+                    required
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    aria-describedby="restock-payment-hint"
+                    className={`${INPUT_CLASS} py-2.5`}
+                  >
+                    <option value="" className="bg-surface-950">-- اختر --</option>
+                    {SUPPLY_PAYMENT_METHODS.map(({ value, label }) => (
+                      <option key={value} value={value} className="bg-surface-950">{label}</option>
+                    ))}
+                  </select>
+                </div>
+                {paymentMethod === 'bank' && (
+                  <div className="space-y-1">
+                    <label htmlFor="restock-bank" className="text-xs text-surface-300 font-bold block">
+                      الحساب البنكي <span className="text-primary-400">*</span>
+                    </label>
+                    <select
+                      id="restock-bank"
+                      required
+                      value={bankAccount}
+                      onChange={(e) => setBankAccount(e.target.value)}
+                      className={`${INPUT_CLASS} py-2.5`}
+                    >
+                      <option value="" className="bg-surface-950">-- اختر الحساب --</option>
+                      {bankAccounts.map((account) => (
+                        <option key={account.id} value={account.id} className="bg-surface-950">{account.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <p id="restock-payment-hint" className="text-[11px] text-surface-400 leading-relaxed">
+                {SUPPLY_PAYMENT_METHODS.find(({ value }) => value === paymentMethod)?.hint
+                  || 'المدفوع نقداً يُخصم من النقد المتوقع في الصندوق اليوم. لا تسجّله مصروفاً أيضاً.'}
+              </p>
 
               <div className="space-y-1">
                 <label htmlFor="restock-invoice" className="text-xs text-surface-300 font-bold block">
