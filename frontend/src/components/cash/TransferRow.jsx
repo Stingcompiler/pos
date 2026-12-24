@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ImageOff, Loader2, ShieldCheck, Undo2 } from 'lucide-react';
+import { Ban, CheckCircle2, ImageOff, Loader2, ShieldCheck, Undo2 } from 'lucide-react';
 import { mediaUrl } from '../../api/media';
 import { formatCurrency } from '../../utils/currency';
 import { formatDateTime, formatTime } from './format';
@@ -14,9 +14,10 @@ const KIND_BADGES = {
  * سطر تحويل بنكي واحد في شاشة المطابقة. المردود للعميل (صادر) يُعرض بالسالب
  * حتى لا يُخلط بالوارد عند المقارنة بكشف الحساب.
  */
-export default function TransferRow({ payment, showDate, busy, onToggle }) {
+export default function TransferRow({ payment, showDate, busy, onAction }) {
   const refund = payment.kind === 'refund';
   const verified = Boolean(payment.verified_at);
+  const rejected = Boolean(payment.rejected_at);
   const proof = mediaUrl(payment.proof_image);
   const bank = payment.bank_account_name || payment.bank_name || '—';
 
@@ -30,7 +31,9 @@ export default function TransferRow({ payment, showDate, busy, onToggle }) {
           {payment.kind_display}
         </span>
       </td>
-      <td className={`p-3 font-bold tabular-nums whitespace-nowrap ${refund ? 'text-danger-400' : 'text-white'}`}>
+      <td className={`p-3 font-bold tabular-nums whitespace-nowrap ${
+        rejected ? 'text-surface-500 line-through' : refund ? 'text-danger-400' : 'text-white'
+      }`}>
         {refund ? '− ' : ''}{formatCurrency(payment.amount)}
       </td>
       <td className="p-3 text-xs text-surface-200">{bank}</td>
@@ -69,7 +72,18 @@ export default function TransferRow({ payment, showDate, busy, onToggle }) {
         )}
       </td>
       <td className="p-3">
-        {verified ? (
+        {rejected ? (
+          <span className="flex flex-col gap-0.5">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-danger-400 whitespace-nowrap">
+              <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+              مرفوض (لم يصل)
+            </span>
+            <span className="text-xs text-surface-400 whitespace-nowrap">
+              {payment.rejected_by_name || '—'} · {formatDateTime(payment.rejected_at)}
+            </span>
+            {payment.rejection_reason && <span className="text-xs text-surface-400">{payment.rejection_reason}</span>}
+          </span>
+        ) : verified ? (
           <span className="flex flex-col gap-0.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-success-400 whitespace-nowrap">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -85,26 +99,39 @@ export default function TransferRow({ payment, showDate, busy, onToggle }) {
           </span>
         )}
       </td>
-      <td className="p-3 text-left">
-        <button
-          type="button"
-          onClick={() => onToggle(payment)}
-          disabled={busy}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer ${
-            verified
-              ? 'bg-surface-700/60 hover:bg-surface-700 text-surface-300'
-              : 'bg-success-500/15 hover:bg-success-500/25 text-success-400 border border-success-500/25'
-          }`}
-        >
-          {busy ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-          ) : verified ? (
-            <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-          ) : (
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+      <td className="p-3">
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => onAction(payment, rejected ? 'unreject' : verified ? 'unverify' : 'verify')}
+            disabled={busy}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer ${
+              verified || rejected
+                ? 'bg-surface-700/60 hover:bg-surface-700 text-surface-300'
+                : 'bg-success-500/15 hover:bg-success-500/25 text-success-400 border border-success-500/25'
+            }`}
+          >
+            {busy ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : verified || rejected ? (
+              <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            {rejected ? 'تراجع عن الرفض' : verified ? 'إلغاء المطابقة' : 'مطابقة'}
+          </button>
+          {!verified && !rejected && !refund && (
+            <button
+              type="button"
+              onClick={() => onAction(payment, 'reject')}
+              disabled={busy}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-danger-400 hover:bg-danger-500/10 transition flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            >
+              <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+              لم يصل
+            </button>
           )}
-          {verified ? 'إلغاء المطابقة' : 'مطابقة'}
-        </button>
+        </div>
       </td>
     </tr>
   );

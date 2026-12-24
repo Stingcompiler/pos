@@ -132,6 +132,11 @@ class Supplier(models.Model):
     email = models.EmailField(null=True, blank=True, verbose_name='البريد الإلكتروني')
     address = models.TextField(null=True, blank=True, verbose_name='العنوان')
     is_active = models.BooleanField(default=True, verbose_name='نشط')
+    # دين سابق على استخدام النظام؛ يُضاف إليه التوريد الآجل ويُطرح السداد.
+    opening_balance = models.DecimalField(
+        max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)],
+        verbose_name='رصيد افتتاحي مستحق للمورد',
+    )
 
     class Meta:
         verbose_name = 'مورد'
@@ -715,6 +720,55 @@ class SupplyDeal(models.Model):
         # (api.services) داخل معاملة ذرّية مقفلة — وليس داخل save().
         self.total_cost = self.quantity_added * self.purchase_price
         super().save(*args, **kwargs)
+
+
+class SupplierPayment(models.Model):
+    """
+    سداد من دين مورد. ليس مصروفاً: ثمن البضاعة محسوب في تكلفتها، فلا يُطرح من
+    الربح مرة ثانية. النقدي يخرج من الصندوق، والبنكي يظهر صادراً من حسابه.
+    """
+
+    class Method(models.TextChoices):
+        CASH = 'cash', 'نقداً من الصندوق'
+        BANK = 'bank', 'تحويل بنكي'
+
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.PROTECT, related_name='payments', verbose_name='المورد',
+    )
+    method = models.CharField(max_length=10, choices=Method.choices, verbose_name='الطريقة')
+    amount = models.DecimalField(
+        max_digits=14, decimal_places=2, validators=[MinValueValidator(0)], verbose_name='المبلغ',
+    )
+    bank_account = models.ForeignKey(
+        'BankAccount', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='supplier_payments', verbose_name='الحساب البنكي',
+    )
+    reference_id = models.CharField(max_length=100, null=True, blank=True, verbose_name='رقم الإشعار')
+    reference_key = models.CharField(max_length=100, null=True, blank=True, editable=False)
+    note = models.CharField(max_length=255, blank=True, default='', verbose_name='ملاحظة')
+    created_by = models.ForeignKey(
+        CustomUser, on_delete=models.PROTECT, related_name='supplier_payments', verbose_name='بواسطة',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='التاريخ')
+
+    class Meta:
+        verbose_name = 'سداد لمورد'
+        verbose_name_plural = 'سداد الموردين'
+        ordering = ['-created_at']
+        constraints = [
+            # الإشعار نفسه لا يُسجّل مرتين: ينقص دين المورد عما دُفع فعلاً.
+            models.UniqueConstraint(
+                fields=['reference_key'],
+                condition=models.Q(reference_key__isnull=False),
+                name='unique_supplier_payment_reference',
+            ),
+        ]
+        indexes = [models.Index(fields=['created_at'])]
+
+    def __str__(self):
+        return f"سداد {self.amount} إلى {self.supplier}"
+
+
 # ─── Public E-Commerce Orders ──────────────────────────────────────────
 
 
@@ -920,6 +974,12 @@ class Notification(models.Model):
 # ─── المدفوعات والمرتجعات والصندوق ────────────────────────────────────
 
 
+class PaymentQuerySet(models.QuerySet):
+    def counted(self):
+        """الدفعات التي تُحسب مالاً: كلها ما عدا التحويلات المرفوضة."""
+        return self.filter(rejected_at__isnull=True)
+
+
 class Payment(models.Model):
     """
     حركة مال واحدة: دفعة عند البيع، أو تحصيل دين من عميل، أو ردّ مبلغ مرتجع.
@@ -976,11 +1036,21 @@ class Payment(models.Model):
         CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='verified_payments', verbose_name='طابقها',
     )
+    # تحويل لم يصل (إشعار مزيف): يبقى السجل ورقم إشعاره محجوزاً، ولا يُحسب
+    # مالاً. دفعة البيع المرفوضة تعود ديناً في الفاتورة (services.reject_transfer).
+    rejected_at = models.DateTimeField(null=True, blank=True, verbose_name='تاريخ الرفض')
+    rejected_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='rejected_payments', verbose_name='رفضها',
+    )
+    rejection_reason = models.CharField(max_length=255, blank=True, default='', verbose_name='سبب الرفض')
     note = models.CharField(max_length=255, blank=True, default='', verbose_name='ملاحظة')
     created_by = models.ForeignKey(
         CustomUser, on_delete=models.PROTECT, related_name='payments', verbose_name='بواسطة',
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='التاريخ')
+
+    objects = PaymentQuerySet.as_manager()
 
     class Meta:
         verbose_name = 'دفعة'

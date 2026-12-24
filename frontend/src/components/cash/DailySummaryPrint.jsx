@@ -44,7 +44,7 @@ export default function DailySummaryPrint({ summary: liveSummary, expenses, sett
     ? close.expected_cash
     : expectedCash({
       opening, cashIn: summary.cash_in, cashRefunds: summary.cash_refunds, cashExpenses: summary.cash_expenses,
-      cashPurchases: summary.cash_purchases,
+      cashPurchases: summary.cash_purchases, cashSupplierPayments: summary.cash_supplier_payments,
     });
   const expensesTotal = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0) / 100;
 
@@ -84,6 +84,7 @@ export default function DailySummaryPrint({ summary: liveSummary, expenses, sett
             <Row label="− ردّ نقدي للمرتجعات" value={formatCurrency(summary.cash_refunds)} />
             <Row label="− مصروفات نقدية" value={formatCurrency(summary.cash_expenses)} />
             <Row label="− بضاعة دُفعت نقداً للموردين" value={formatCurrency(summary.cash_purchases ?? 0)} />
+            <Row label="− سداد ديون الموردين نقداً" value={formatCurrency(summary.cash_supplier_payments ?? 0)} />
             <Row label="= النقد المتوقع" value={formatCurrency(expected)} strong />
             {close && (
               <>
@@ -113,6 +114,7 @@ export default function DailySummaryPrint({ summary: liveSummary, expenses, sett
                 <th style={styles.th}>صادر</th>
                 <th style={styles.th}>العدد</th>
                 <th style={styles.th}>غير مطابق</th>
+                <th style={styles.th}>مرفوض</th>
               </tr>
             </thead>
             <tbody>
@@ -123,6 +125,7 @@ export default function DailySummaryPrint({ summary: liveSummary, expenses, sett
                   <td style={styles.num}>{formatCurrency(row.out)}</td>
                   <td style={styles.num}>{row.count}</td>
                   <td style={styles.num}>{row.unverified}</td>
+                  <td style={styles.num}>{row.rejected ?? 0}</td>
                 </tr>
               ))}
             </tbody>

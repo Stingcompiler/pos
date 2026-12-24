@@ -39,6 +39,7 @@ from .models import (
     SparePart,
     StockMovement,
     Supplier,
+    SupplierPayment,
     SupplyDeal,
 )
 
@@ -147,6 +148,8 @@ class SupplierAdmin(admin.ModelAdmin):
     list_filter = ['is_active']
     search_fields = ['company_name', 'contact_person', 'phone_number', 'email']
     ordering = ['company_name']
+    # يُعدَّل من صفحة المورد: الخدمة تمنع أن يقل المستحق عما سُدّد.
+    readonly_fields = ['opening_balance']
 
 
 @admin.register(Customer)
@@ -409,12 +412,21 @@ class BankAccountAdmin(admin.ModelAdmin):
 class PaymentAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = [
         'id', 'kind', 'method', 'amount', 'invoice', 'customer', 'bank_name',
-        'reference_id', 'verified_at', 'created_by', 'created_at',
+        'reference_id', 'verified_at', 'rejected_at', 'created_by', 'created_at',
     ]
     list_filter = ['kind', 'method', 'bank_account', 'created_at']
     search_fields = ['reference_id', 'sender_account_number', 'customer__name']
     date_hierarchy = 'created_at'
     list_select_related = ['invoice', 'customer', 'created_by']
+
+
+@admin.register(SupplierPayment)
+class SupplierPaymentAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ['id', 'supplier', 'method', 'amount', 'bank_account', 'reference_id', 'created_by', 'created_at']
+    list_filter = ['method', 'bank_account', 'created_at']
+    search_fields = ['supplier__company_name', 'reference_id']
+    date_hierarchy = 'created_at'
+    list_select_related = ['supplier', 'bank_account', 'created_by']
 
 
 class SaleReturnItemInline(ReadOnlyInlineMixin, admin.TabularInline):

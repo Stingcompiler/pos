@@ -23,7 +23,9 @@ function TypeBadge({ customer }) {
  * رقم 51 لا يظهر أبداً. يُعاد كائن العميل كاملاً لأن الأسعار والآجل تعتمد على
  * خصمه وحدّه ورصيده.
  */
-export default function CustomerPicker({ customer, onChange }) {
+export default function CustomerPicker({
+  customer, onChange, placeholder = 'عميل عام — ابحث بالاسم أو الهاتف...', clearLabel = 'إزالة العميل والبيع لعميل عام',
+}) {
   const ids = useId();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -119,7 +121,7 @@ export default function CustomerPicker({ customer, onChange }) {
           <button
             type="button"
             onClick={clear}
-            aria-label="إزالة العميل والبيع لعميل عام"
+            aria-label={clearLabel}
             className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-surface-400 hover:text-danger-400 hover:bg-danger-500/10 transition-colors"
           >
             <X className="w-4 h-4" />
@@ -132,7 +134,7 @@ export default function CustomerPicker({ customer, onChange }) {
               ref={inputRef}
               id={`${ids}-search`}
               type="text"
-              placeholder="عميل عام — ابحث بالاسم أو الهاتف..."
+              placeholder={placeholder}
               value={query}
               autoComplete="off"
               onFocus={() => setOpen(true)}

@@ -37,6 +37,7 @@ from .models import (
     StockCount,
     StockCountLine,
     Supplier,
+    SupplierPayment,
     SupplyDeal,
     PublicOrder,
     PublicOrderItem,
@@ -413,6 +414,7 @@ class PaymentSerializer(serializers.ModelSerializer):
     bank_account_name = serializers.CharField(source='bank_account.name', read_only=True, default=None)
     created_by_name = serializers.CharField(source='created_by.username', read_only=True)
     verified_by_name = serializers.CharField(source='verified_by.username', read_only=True, default=None)
+    rejected_by_name = serializers.CharField(source='rejected_by.username', read_only=True, default=None)
     # الصورة خاصة (خارج /media/): الرابط نقطة نهاية تتحقق من صلاحية القارئ.
     proof_image = serializers.SerializerMethodField()
 
@@ -423,6 +425,7 @@ class PaymentSerializer(serializers.ModelSerializer):
             'invoice', 'customer', 'customer_name', 'sale_return',
             'bank_account', 'bank_account_name', 'bank_name', 'reference_id',
             'sender_account_number', 'proof_image', 'verified_at', 'verified_by_name',
+            'rejected_at', 'rejected_by_name', 'rejection_reason',
             'note', 'created_by_name', 'created_at',
         ]
         read_only_fields = fields
@@ -448,6 +451,15 @@ class CollectionSerializer(PaymentInputSerializer):
     """تحصيل دفعة من دين عميل."""
 
     note = serializers.CharField(required=False, allow_blank=True, default='', max_length=255)
+
+
+class RejectTransferSerializer(serializers.Serializer):
+    """رفض تحويل لم يصل، مع ربط فاتورة بلا عميل بصاحبها إن عُرف."""
+
+    reason = serializers.CharField(required=False, allow_blank=True, default='', max_length=255)
+    customer = serializers.PrimaryKeyRelatedField(
+        queryset=Customer.objects.all(), required=False, allow_null=True, default=None,
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -686,13 +698,57 @@ class CustomerSerializer(PrivilegedWriteFieldsMixin, serializers.ModelSerializer
         return str(services.customer_discount_percent(obj, self._site()))
 
 
-class SupplierSerializer(serializers.ModelSerializer):
-    """Serializer for Supplier model."""
+class SupplierSerializer(HidesCostFieldsMixin, serializers.ModelSerializer):
+    """المورد والمستحق له (الرصيد للمدير والمشرف فقط)."""
+
+    balance = serializers.SerializerMethodField()
+    cost_fields = ('balance', 'opening_balance')
 
     class Meta:
         model = Supplier
-        fields = ['id', 'company_name', 'contact_person', 'phone_number', 'email', 'address', 'is_active']
+        fields = [
+            'id', 'company_name', 'contact_person', 'phone_number', 'email', 'address', 'is_active',
+            'opening_balance', 'balance',
+        ]
         read_only_fields = ['id']
+
+    def get_balance(self, obj):
+        annotated = getattr(obj, 'annotated_balance', None)
+        balance = annotated if annotated is not None else services.supplier_balance(obj)
+        return str(Decimal(balance).quantize(Decimal('0.01')))
+
+    def update(self, instance, validated_data):
+        opening = validated_data.pop('opening_balance', None)
+        with transaction.atomic():
+            if opening is not None:
+                try:
+                    services.set_supplier_opening_balance(instance, opening)
+                except services.InventoryError as exc:
+                    raise serializers.ValidationError({'opening_balance': str(exc)})
+            for field, value in validated_data.items():
+                setattr(instance, field, value)
+            instance.save(update_fields=list(validated_data))
+        # الرصيد المحسوب مع الاستعلام سبق التعديل.
+        instance.annotated_balance = None
+        return instance
+
+
+class SupplierPaymentSerializer(serializers.ModelSerializer):
+    method_display = serializers.CharField(source='get_method_display', read_only=True)
+    bank_account_name = serializers.CharField(source='bank_account.name', read_only=True, default=None)
+    created_by_name = serializers.CharField(source='created_by.username', read_only=True)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal('0.01'))
+    bank_account = serializers.PrimaryKeyRelatedField(
+        queryset=BankAccount.objects.filter(is_active=True), required=False, allow_null=True,
+    )
+
+    class Meta:
+        model = SupplierPayment
+        fields = [
+            'id', 'supplier', 'method', 'method_display', 'amount', 'bank_account', 'bank_account_name',
+            'reference_id', 'note', 'created_by_name', 'created_at',
+        ]
+        read_only_fields = ['id', 'supplier', 'created_at']
 
 
 class SupplyDealSerializer(HidesCostFieldsMixin, serializers.ModelSerializer):
@@ -735,19 +791,14 @@ class SupplyDealSerializer(HidesCostFieldsMixin, serializers.ModelSerializer):
             raise serializers.ValidationError({'detail': str(exc)})
 
 
-class SupplierDetailSerializer(serializers.ModelSerializer):
+class SupplierDetailSerializer(SupplierSerializer):
     """Detailed serializer returning supplier info along with supplied spare parts and deals history."""
 
     supplied_parts = SparePartSerializer(many=True, read_only=True)
     deals = SupplyDealSerializer(many=True, read_only=True)
 
-    class Meta:
-        model = Supplier
-        fields = [
-            'id', 'company_name', 'contact_person', 'phone_number', 'email', 'address',
-            'is_active', 'supplied_parts', 'deals'
-        ]
-        read_only_fields = ['id']
+    class Meta(SupplierSerializer.Meta):
+        fields = [*SupplierSerializer.Meta.fields, 'supplied_parts', 'deals']
 
 
 # ─────────────────────────────────────────────────────────────────────────────

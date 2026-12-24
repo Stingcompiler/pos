@@ -47,7 +47,7 @@ def scoped(start=None, end=None) -> dict:
             'sale_return__created_at', start, end,
         ),
         'sale_payments': _in_range(
-            Payment.objects.filter(kind=Payment.Kind.SALE, invoice__currency=base),
+            Payment.objects.counted().filter(kind=Payment.Kind.SALE, invoice__currency=base),
             'created_at', start, end,
         ),
     }

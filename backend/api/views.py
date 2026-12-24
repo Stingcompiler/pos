@@ -9,6 +9,7 @@
 import logging
 import re
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -24,6 +25,7 @@ from django.db.models import (
 )
 from django.db.models.functions import TruncDay, TruncMonth, TruncWeek, TruncYear
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from rest_framework import viewsets, status
@@ -66,7 +68,7 @@ from .serializers import (
     ContactMethodSerializer, ContactMessageSerializer, PublicSparePartSerializer,
     CustomerSerializer, CollectionSerializer, PaymentSerializer,
     SaleReturnInputSerializer, SaleReturnSerializer,
-    SupplierSerializer, SupplyDealSerializer, SupplierDetailSerializer,
+    SupplierSerializer, SupplyDealSerializer, SupplierDetailSerializer, SupplierPaymentSerializer,
     PublicOrderSerializer, PublicOrderInvoiceSerializer, NotificationSerializer, StockMovementSerializer,
     business_error, PRIVILEGED_ROLES,
 )
@@ -303,6 +305,7 @@ def dashboard_stats(request):
 
     today_collections = Payment.objects.filter(
         kind=Payment.Kind.COLLECTION, created_at__gte=today_start, created_at__lt=today_end,
+        rejected_at__isnull=True,
     ).aggregate(v=Sum('amount'))['v'] or 0
 
     return Response({
@@ -940,9 +943,13 @@ class CustomerViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 
 
+# المستحق للموردين يكشف التكلفة: للمدير والمشرف، والحذف للمدير وحده.
+SUPPLIER_ACCOUNT_PERMISSIONS = [IsAuthenticated, IsManagerOrSupervisor, RoleBasedPermission]
+
+
 class SupplierViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     """CRUD for suppliers."""
-    queryset = Supplier.objects.all().prefetch_related('supplied_parts', 'deals__bank_account')
+    queryset = Supplier.objects.all()
     serializer_class = SupplierSerializer
     permission_classes = [IsAuthenticated, RoleBasedPermission]
     search_fields = ['company_name', 'contact_person', 'phone_number', 'address']
@@ -951,10 +958,69 @@ class SupplierViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
         'وتكلفته. عطّل المورد بدل حذفه.'
     )
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action == 'retrieve':
+            qs = qs.prefetch_related('supplied_parts', 'deals__bank_account')
+        if self.request.user.role in PRIVILEGED_ROLES:
+            qs = services.annotate_supplier_balances(qs)
+            if self.request.query_params.get('has_balance') in ('1', 'true'):
+                qs = qs.filter(annotated_balance__gt=0).order_by('-annotated_balance', 'pk')
+        return qs
+
     def get_serializer_class(self):
         if self.action == 'retrieve':
             return SupplierDetailSerializer
         return super().get_serializer_class()
+
+    def destroy(self, request, *args, **kwargs):
+        if services.supplier_balance(self.get_object()) != 0:
+            return Response(
+                {'detail': 'للمورد مبلغ مستحق لم يُسدّد. سدّده أو صحّح رصيده الافتتاحي أولاً.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+    @action(detail=False, methods=['get'], url_path='debt', permission_classes=SUPPLIER_ACCOUNT_PERMISSIONS)
+    def debt(self, request):
+        """مجموع المستحق لكل الموردين."""
+        return Response({'total': str(services.total_supplier_debt().quantize(Decimal('0.01')))})
+
+    @action(detail=True, methods=['get'], url_path='statement', permission_classes=SUPPLIER_ACCOUNT_PERMISSIONS)
+    def statement(self, request, pk=None):
+        """كشف حساب المورد بالرصيد الجاري."""
+        supplier = self.get_object()
+        return Response({
+            'supplier': SupplierSerializer(supplier, context=self.get_serializer_context()).data,
+            'entries': [
+                {**entry, **{key: str(entry[key]) for key in ('owed', 'paid', 'balance')}}
+                for entry in services.supplier_statement(supplier)
+            ],
+        })
+
+    @action(detail=True, methods=['post'], url_path='payments', permission_classes=SUPPLIER_ACCOUNT_PERMISSIONS)
+    def pay(self, request, pk=None):
+        """سداد من دين المورد (نقداً من الصندوق أو تحويلاً)."""
+        supplier = self.get_object()
+        serializer = SupplierPaymentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            payment = services.record_supplier_payment(
+                supplier=supplier, user=request.user, **serializer.validated_data)
+        except services.InventoryError as exc:
+            raise business_error(exc)
+        return Response(SupplierPaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['delete'], url_path=r'payments/(?P<payment_id>\d+)',
+            permission_classes=SUPPLIER_ACCOUNT_PERMISSIONS)
+    def cancel_payment(self, request, pk=None, payment_id=None):
+        """إلغاء سداد سُجّل خطأً (للمدير، قبل إقفال يومه)."""
+        payment = get_object_or_404(self.get_object().payments, pk=payment_id)
+        try:
+            services.delete_supplier_payment(payment)
+        except services.InventoryError as exc:
+            raise business_error(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SupplyDealViewSet(viewsets.ModelViewSet):
