@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ADMIN_KEY="${1:?usage: setup-auto-deploy.sh <your admin ssh key>}"
-HOST=57.129.162.57
+HOST=51.161.178.11
 REPO=Stingcompiler/pos
 cd "$(git rev-parse --show-toplevel)"
 
