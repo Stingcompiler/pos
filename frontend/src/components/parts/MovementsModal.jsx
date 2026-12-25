@@ -57,7 +57,7 @@ export default function MovementsModal({ part, onClose }) {
           </button>
         </div>
       ) : movements.length === 0 ? (
-        <p className="py-10 text-center text-surface-500 text-sm">لا توجد حركات مسجّلة لهذه القطعة.</p>
+        <p className="py-10 text-center text-surface-400 text-sm">لا توجد حركات مسجّلة لهذه القطعة.</p>
       ) : (
         <div className="relative overflow-x-auto rounded-xl border border-white/5">
           <table className="w-full text-xs">

@@ -182,7 +182,7 @@ export default function ProductDetails() {
               ) : (
                 <div className="flex flex-col items-center gap-3">
                   <Wrench className="w-16 h-16 text-surface-800 opacity-30 animate-pulse" />
-                  <span className="text-xs text-surface-550 italic">لا تتوفر صورة لهذه القطعة حالياً</span>
+                  <span className="text-xs text-surface-400 italic">لا تتوفر صورة لهذه القطعة حالياً</span>
                 </div>
               )}
               {part.is_featured && (
@@ -215,13 +215,13 @@ export default function ProductDetails() {
 
               <dl className="grid grid-cols-2 gap-3 text-xs">
                 {part.part_number && (
-                  <div><dt className="text-surface-500">رقم القطعة</dt><dd dir="ltr" className="font-mono text-white text-right">{part.part_number}</dd></div>
+                  <div><dt className="text-surface-400">رقم القطعة</dt><dd dir="ltr" className="font-mono text-white text-right">{part.part_number}</dd></div>
                 )}
                 {part.brand && (
-                  <div><dt className="text-surface-500">الماركة / المصنّع</dt><dd className="text-white">{part.brand}</dd></div>
+                  <div><dt className="text-surface-400">الماركة / المصنّع</dt><dd className="text-white">{part.brand}</dd></div>
                 )}
                 {part.quality_grade_display && (
-                  <div><dt className="text-surface-500">درجة الجودة</dt><dd className="text-white">{part.quality_grade_display}</dd></div>
+                  <div><dt className="text-surface-400">درجة الجودة</dt><dd className="text-white">{part.quality_grade_display}</dd></div>
                 )}
               </dl>
 
@@ -233,7 +233,7 @@ export default function ProductDetails() {
                   </p>
                 </div>
               ) : (
-                <p className="text-xs text-surface-550 italic">لا توجد تفاصيل إضافية مسجلة لهذه القطعة.</p>
+                <p className="text-xs text-surface-400 italic">لا توجد تفاصيل إضافية مسجلة لهذه القطعة.</p>
               )}
             </div>
 
@@ -251,11 +251,11 @@ export default function ProductDetails() {
                       <img src={getImageUrl(part.category.image)} alt={part.category.name} className="w-12 h-12 rounded-lg object-cover border border-white/5" />
                     ) : (
                       <div className="w-12 h-12 rounded-lg bg-surface-900 flex items-center justify-center border border-white/5">
-                        <Layers className="w-6 h-6 text-surface-600" />
+                        <Layers className="w-6 h-6 text-surface-400" />
                       </div>
                     )}
                     <div>
-                      <span className="text-[10px] text-surface-500 block">فئة قطعة الغيار</span>
+                      <span className="text-[10px] text-surface-400 block">فئة قطعة الغيار</span>
                       <span className="text-white font-bold text-sm block mt-0.5">{part.category.name}</span>
                       {part.category.description && (
                         <p className="text-[10px] text-surface-450 leading-relaxed mt-1">{part.category.description}</p>
@@ -289,7 +289,7 @@ export default function ProductDetails() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-surface-550 italic">لا توجد سيارات متوافقة مسجلة لهذه القطعة حالياً.</p>
+                <p className="text-xs text-surface-400 italic">لا توجد سيارات متوافقة مسجلة لهذه القطعة حالياً.</p>
               )}
             </div>
           </div>
@@ -298,15 +298,17 @@ export default function ProductDetails() {
           <div className="hidden lg:block lg:col-span-1">
             <div className="glass-card p-6 sticky top-24 space-y-6">
               <div className="space-y-2">
-                <span className="text-xs text-surface-500 block">سعر البيع النهائي</span>
+                <span className="text-xs text-surface-400 block">السعر</span>
                 <span className="text-3xl font-black text-accent-400 block">{formatCurrency(part.selling_price)}</span>
               </div>
 
               <div className="space-y-4 pt-4 border-t border-white/5 text-xs text-surface-400">
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-success-500 flex-shrink-0" />
-                  <span>قطعة أصلية مضمونة ومعتمدة</span>
-                </div>
+                {part.quality_grade_display && (
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-primary-400 flex-shrink-0" aria-hidden="true" />
+                    <span>درجة الجودة: {part.quality_grade_display}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-primary-400 flex-shrink-0" />
                   <span>دعم فني واستشارة ملائمة قبل الشراء</span>
@@ -320,7 +322,7 @@ export default function ProductDetails() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full flex items-center justify-center gap-2 h-12 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all shadow-lg shadow-emerald-600/25 cursor-pointer text-sm"
+                className="w-full flex items-center justify-center gap-2 h-12 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition-all shadow-lg shadow-emerald-600/25 cursor-pointer text-sm"
               >
                 <MessageSquare className="w-5 h-5" />
                 اطلب عبر الواتساب
@@ -335,14 +337,14 @@ export default function ProductDetails() {
         {buyBox}
         <div className="flex items-center justify-between gap-4">
         <div className="flex-shrink-0">
-          <span className="text-[10px] text-surface-500 block">سعر البيع</span>
+          <span className="text-[10px] text-surface-400 block">السعر</span>
           <span className="text-base font-black text-accent-400">{formatCurrency(part.selling_price)}</span>
         </div>
         <a
           href={whatsappUrl}
           target="_blank"
           rel="noreferrer"
-          className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-all text-xs cursor-pointer shadow-md"
+          className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition-all text-xs cursor-pointer shadow-md"
         >
           <MessageSquare className="w-4 h-4" />
           اطلب بالواتساب

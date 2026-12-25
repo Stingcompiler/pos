@@ -458,7 +458,7 @@ export default function Reports() {
                 <tbody className="divide-y divide-white/5">
                   {data.breakdown.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="p-8 text-center text-surface-500">
+                      <td colSpan="6" className="p-8 text-center text-surface-400">
                         لا توجد بيانات متاحة لهذه الفترة
                       </td>
                     </tr>
@@ -469,7 +469,7 @@ export default function Reports() {
                         <td className="p-4 text-center text-surface-300">{fmtNum(item.orders)}</td>
                         <td className="p-4 text-left text-success-400">{formatCurrency(item.cash_revenue)}</td>
                         <td className="p-4 text-left text-primary-300">{formatCurrency(item.bank_revenue)}</td>
-                        <td className={`p-4 text-left ${Number(item.returns) > 0 ? 'text-danger-400' : 'text-surface-500'}`}>
+                        <td className={`p-4 text-left ${Number(item.returns) > 0 ? 'text-danger-400' : 'text-surface-400'}`}>
                           {formatCurrency(item.returns)}
                         </td>
                         <td className="p-4 text-left text-accent-400 font-bold">{formatCurrency(item.revenue)}</td>
@@ -503,12 +503,12 @@ export default function Reports() {
                 <tbody className="divide-y divide-white/5">
                   {(data.top_products || []).length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="p-8 text-center text-surface-500">لا توجد مبيعات في هذه الفترة</td>
+                      <td colSpan="5" className="p-8 text-center text-surface-400">لا توجد مبيعات في هذه الفترة</td>
                     </tr>
                   ) : (
                     data.top_products.map((product, i) => (
                       <tr key={product.id} className="hover:bg-white/2 transition-colors">
-                        <td className="p-4 text-surface-500">{fmtNum(i + 1)}</td>
+                        <td className="p-4 text-surface-400">{fmtNum(i + 1)}</td>
                         <td className="p-4 text-white font-medium">{product.name}</td>
                         <td className="p-4 text-center text-surface-300">{fmtNum(product.quantity_sold)}</td>
                         <td className="p-4 text-left text-accent-400">{formatCurrency(product.revenue)}</td>

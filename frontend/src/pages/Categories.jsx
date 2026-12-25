@@ -6,13 +6,15 @@ import usePagedList from '../hooks/usePagedList';
 import { useAuth } from '../context/useAuth';
 import { Plus, Edit3, Trash2, Loader2, Save, Image as ImageIcon } from 'lucide-react';
 import ModalShell from '../components/sales/ModalShell';
+import { ErrorState, InlineAlert } from '../components/cash/PageStates';
+import { apiErrorMessage } from '../utils/api';
 
 const PAGE_SIZE = 24;
 
 export default function Categories() {
   const { user } = useAuth();
   const {
-    items: categories, count, page, setPage, loading, reload: loadCategories,
+    items: categories, count, page, setPage, loading, error: listError, reload: loadCategories,
   } = usePagedList('categories/', { pageSize: PAGE_SIZE });
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -22,6 +24,7 @@ export default function Categories() {
   const [imagePreview, setImagePreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
 
   const canEdit = user?.role === 'manager' || user?.role === 'supervisor';
   const canDelete = user?.role === 'manager';
@@ -77,11 +80,12 @@ export default function Categories() {
 
   const handleDelete = async (id) => {
     if (!confirm('هل أنت متأكد من حذف هذه الفئة؟')) return;
+    setPageError('');
     try {
       await api.delete(`categories/${id}/`);
       loadCategories();
-    } catch {
-      alert('فشل حذف الفئة');
+    } catch (err) {
+      setPageError(apiErrorMessage(err, 'تعذّر حذف الفئة.'));
     }
   };
 
@@ -103,13 +107,19 @@ export default function Categories() {
         )}
       </div>
 
+      {pageError && <div className="mb-4"><InlineAlert onDismiss={() => setPageError('')}>{pageError}</InlineAlert></div>}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
           <div className="col-span-full flex justify-center py-20">
             <Loader2 className="w-6 h-6 text-primary-500 animate-spin" />
           </div>
+        ) : listError ? (
+          <div className="col-span-full glass-card">
+            <ErrorState message={apiErrorMessage(listError, 'تعذّر تحميل الفئات.')} onRetry={loadCategories} />
+          </div>
         ) : categories.length === 0 ? (
-          <div className="col-span-full text-center py-20 text-surface-500">لا توجد فئات</div>
+          <div className="col-span-full text-center py-20 text-surface-400">لا توجد فئات</div>
         ) : (
           categories.map((cat) => (
             <div key={cat.id} className="glass-card p-5 group hover:border-primary-500/20 transition-all duration-200">
@@ -118,7 +128,7 @@ export default function Categories() {
                   <img src={cat.image} alt="" className="w-14 h-14 rounded-xl object-cover border border-white/5 flex-shrink-0" />
                 ) : (
                   <div className="w-14 h-14 rounded-xl bg-surface-900 border border-white/5 flex items-center justify-center flex-shrink-0">
-                    <ImageIcon className="w-6 h-6 text-surface-600" />
+                    <ImageIcon className="w-6 h-6 text-surface-400" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
@@ -127,7 +137,7 @@ export default function Categories() {
                   {cat.description ? (
                     <p className="text-xs text-surface-450 line-clamp-2 leading-relaxed">{cat.description}</p>
                   ) : (
-                    <p className="text-xs text-surface-600 italic">لا يوجد وصف...</p>
+                    <p className="text-xs text-surface-400 italic">لا يوجد وصف...</p>
                   )}
                 </div>
                 <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0">

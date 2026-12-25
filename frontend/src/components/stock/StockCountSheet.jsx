@@ -330,7 +330,7 @@ export default function StockCountSheet({ countId, onBack }) {
                 enterKeyHint="send"
                 dir="ltr"
                 placeholder="امسح الباركود أو اكتب الرقم ثم Enter"
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm font-mono h-11 focus:border-primary-500 placeholder-surface-500"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm font-mono h-11 focus:border-primary-500 placeholder-surface-400"
               />
               <button
                 type="submit"
@@ -345,7 +345,7 @@ export default function StockCountSheet({ countId, onBack }) {
               role="status"
               aria-live="polite"
               className={`min-h-[2.5rem] px-3 py-2 rounded-xl text-sm flex items-center gap-2 ${
-                feedback ? (feedback.ok ? 'bg-success-500/10 text-success-400' : 'bg-danger-500/10 text-danger-400') : 'bg-surface-900/50 text-surface-500'
+                feedback ? (feedback.ok ? 'bg-success-500/10 text-success-400' : 'bg-danger-500/10 text-danger-400') : 'bg-surface-900/50 text-surface-400'
               }`}
             >
               {pendingScans > 0 && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
@@ -369,7 +369,7 @@ export default function StockCountSheet({ countId, onBack }) {
                 </button>
               )
             ) : (
-              <p className="text-[11px] text-surface-500">
+              <p className="text-[11px] text-surface-400">
                 المسح بالكاميرا غير مدعوم في هذا المتصفح (يعمل في Chrome على أندرويد). استخدم قارئ باركود USB أو
                 Bluetooth، أو اكتب الرقم ثم Enter.
               </p>
@@ -411,7 +411,7 @@ export default function StockCountSheet({ countId, onBack }) {
             <ClipboardList className="w-4 h-4 text-primary-400" aria-hidden="true" />
             الأصناف المعدودة (مرتبة حسب الرف)
           </h2>
-          {draft && <span className="text-[11px] text-surface-500">عدّل العدد مباشرة في الجدول.</span>}
+          {draft && <span className="text-[11px] text-surface-400">عدّل العدد مباشرة في الجدول.</span>}
         </div>
         {lines.length === 0 ? (
           <EmptyState

@@ -32,7 +32,7 @@ export default function TransferRow({ payment, showDate, busy, onAction }) {
         </span>
       </td>
       <td className={`p-3 font-bold tabular-nums whitespace-nowrap ${
-        rejected ? 'text-surface-500 line-through' : refund ? 'text-danger-400' : 'text-white'
+        rejected ? 'text-surface-400 line-through' : refund ? 'text-danger-400' : 'text-white'
       }`}>
         {refund ? '− ' : ''}{formatCurrency(payment.amount)}
       </td>
@@ -44,14 +44,14 @@ export default function TransferRow({ payment, showDate, busy, onAction }) {
           <Link to={`/customers/${payment.customer}`} className="text-primary-400 hover:text-primary-300">
             {payment.customer_name}
           </Link>
-        ) : <span className="text-surface-500">—</span>}
+        ) : <span className="text-surface-400">—</span>}
       </td>
       <td className="p-3 text-xs">
         {payment.invoice ? (
           <Link to="/invoices" className="font-mono text-primary-400 hover:text-primary-300" title="سجل الفواتير">
             #{payment.invoice}
           </Link>
-        ) : <span className="text-surface-500">—</span>}
+        ) : <span className="text-surface-400">—</span>}
       </td>
       <td className="p-3">
         {proof ? (
@@ -65,7 +65,7 @@ export default function TransferRow({ payment, showDate, busy, onAction }) {
             <img src={proof} alt="" loading="lazy" className="w-full h-full object-cover" />
           </a>
         ) : (
-          <span className="flex items-center gap-1 text-[11px] text-surface-500 whitespace-nowrap">
+          <span className="flex items-center gap-1 text-[11px] text-surface-400 whitespace-nowrap">
             <ImageOff className="w-3.5 h-3.5" aria-hidden="true" />
             لا توجد صورة
           </span>
@@ -89,7 +89,7 @@ export default function TransferRow({ payment, showDate, busy, onAction }) {
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               مطابق
             </span>
-            <span className="text-[10px] text-surface-500 whitespace-nowrap">
+            <span className="text-[10px] text-surface-400 whitespace-nowrap">
               {payment.verified_by_name || '—'} · {formatDateTime(payment.verified_at)}
             </span>
           </span>

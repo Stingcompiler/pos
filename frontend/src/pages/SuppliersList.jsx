@@ -139,7 +139,7 @@ export default function SuppliersList() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="البحث باسم الشركة، الشخص المسؤول، أو رقم الهاتف..."
-            className="w-full pl-4 pr-10 py-2.5 bg-surface-950/40 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-500 focus:outline-none transition-all"
+            className="w-full pl-4 pr-10 py-2.5 bg-surface-950/40 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
           />
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-surface-400">
@@ -186,7 +186,7 @@ export default function SuppliersList() {
           <Truck className="w-16 h-16 text-surface-700" />
           <h3 className="text-white font-bold">{debouncedSearch ? 'لا نتائج لهذا البحث' : onlyOwed ? 'لا مستحقات للموردين' : 'لا يوجد موردون مسجلون'}</h3>
           {!debouncedSearch && !onlyOwed && (
-            <p className="text-sm text-surface-500 max-w-sm">
+            <p className="text-sm text-surface-400 max-w-sm">
               قم بإضافة المورد الأول للبدء بتسجيل صفقات توريد قطع الغيار.
             </p>
           )}
@@ -210,7 +210,7 @@ export default function SuppliersList() {
                       </h3>
                       {sup.contact_person && (
                         <span className="text-xs text-surface-400 flex items-center gap-1 mt-0.5">
-                          <User className="w-3 h-3 text-surface-500" />
+                          <User className="w-3 h-3 text-surface-400" />
                           <span>الشخص المسؤول: {sup.contact_person}</span>
                         </span>
                       )}
@@ -232,14 +232,14 @@ export default function SuppliersList() {
                     </p>
                   )}
                   <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-surface-500" />
+                    <Phone className="w-3.5 h-3.5 text-surface-400" />
                     <a href={`tel:${sup.phone_number}`} className="hover:text-primary-400 font-mono">
                       {sup.phone_number}
                     </a>
                   </div>
                   {sup.email && (
                     <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-surface-500" />
+                      <Mail className="w-3.5 h-3.5 text-surface-400" />
                       <a href={`mailto:${sup.email}`} className="hover:text-primary-400 font-mono">
                         {sup.email}
                       </a>
@@ -247,7 +247,7 @@ export default function SuppliersList() {
                   )}
                   {sup.address && (
                     <div className="flex items-start gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-surface-500 mt-0.5 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-surface-400 mt-0.5 shrink-0" />
                       <span className="leading-relaxed">{sup.address}</span>
                     </div>
                   )}
@@ -281,6 +281,7 @@ export default function SuppliersList() {
               </h2>
               <button
                 onClick={() => setShowModal(false)}
+                aria-label="إغلاق"
                 className="text-surface-400 hover:text-white transition"
               >
                 ✕
@@ -299,7 +300,7 @@ export default function SuppliersList() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="مثال: شركة المحركات المحدودة"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all"
+                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
                   />
                 </div>
 
@@ -312,7 +313,7 @@ export default function SuppliersList() {
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
                     placeholder="مثال: أ. محمد أحمد"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all"
+                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
                   />
                 </div>
 
@@ -326,7 +327,7 @@ export default function SuppliersList() {
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder="مثال: 0912345678"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all text-left font-mono"
+                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left font-mono"
                     dir="ltr"
                   />
                 </div>
@@ -340,7 +341,7 @@ export default function SuppliersList() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="example@domain.com"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all text-left font-mono"
+                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left font-mono"
                     dir="ltr"
                   />
                 </div>
@@ -355,7 +356,7 @@ export default function SuppliersList() {
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="مثال: الخرطوم، السوق المحلي، عمارة المحرك"
                   rows={2}
-                  className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all"
+                  className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
                 />
               </div>
 
@@ -371,7 +372,7 @@ export default function SuppliersList() {
                     value={openingBalance}
                     onChange={(e) => setOpeningBalance(e.target.value)}
                     placeholder="0.00"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all text-left"
+                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left"
                     dir="ltr"
                   />
                 </div>

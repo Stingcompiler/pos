@@ -87,7 +87,7 @@ export default function CheckoutModal({ onClose, onOrdered, theme = 'default' })
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
-        className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-slate-800 relative animate-scale-in max-h-[92vh] overflow-y-auto"
+        className="scheme-light bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-slate-800 relative animate-scale-in max-h-[92vh] overflow-y-auto"
       >
         <button onClick={success ? finish : onClose} aria-label="إغلاق" className="absolute top-4 left-4 text-gray-400 hover:text-slate-800 cursor-pointer">
           <X className="w-5 h-5" />

@@ -53,7 +53,7 @@ const dealDateFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
 });
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-600 focus:outline-none transition-all';
+  'w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all';
 
 function ErrorBox({ children }) {
   if (!children) return null;
@@ -405,7 +405,7 @@ export default function SingleSupplier() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-surface-400">الموردون</span>
-              <span className="text-xs text-surface-600">/</span>
+              <span className="text-xs text-surface-400">/</span>
               <span className="text-xs text-primary-400 font-bold">{supplier.company_name}</span>
             </div>
             <h1 className="text-xl font-bold text-white mt-1">{supplier.company_name}</h1>
@@ -473,7 +473,7 @@ export default function SingleSupplier() {
 
               {supplier.contact_person && (
                 <p className="text-xs text-surface-400 flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-surface-500" />
+                  <User className="w-3.5 h-3.5 text-surface-400" />
                   <span>الشخص المسؤول: <strong className="text-white font-medium">{supplier.contact_person}</strong></span>
                 </p>
               )}
@@ -495,7 +495,7 @@ export default function SingleSupplier() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
           <div className="space-y-1.5">
-            <span className="text-xs text-surface-500 block">رقم الهاتف</span>
+            <span className="text-xs text-surface-400 block">رقم الهاتف</span>
             <div className="flex items-center gap-2 text-white">
               <Phone className="w-4 h-4 text-primary-400 shrink-0" />
               <a href={`tel:${supplier.phone_number}`} className="font-mono hover:text-primary-400 font-bold transition" dir="ltr">
@@ -505,7 +505,7 @@ export default function SingleSupplier() {
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-xs text-surface-500 block">البريد الإلكتروني</span>
+            <span className="text-xs text-surface-400 block">البريد الإلكتروني</span>
             <div className="flex items-center gap-2 text-white">
               <Mail className="w-4 h-4 text-primary-400 shrink-0" />
               {supplier.email ? (
@@ -513,13 +513,13 @@ export default function SingleSupplier() {
                   {supplier.email}
                 </a>
               ) : (
-                <span className="text-surface-500">غير متوفر</span>
+                <span className="text-surface-400">غير متوفر</span>
               )}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-xs text-surface-500 block">عنوان المقر / المستودع</span>
+            <span className="text-xs text-surface-400 block">عنوان المقر / المستودع</span>
             <div className="flex items-start gap-2 text-white">
               <MapPin className="w-4 h-4 text-primary-400 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{supplier.address || 'غير متوفر'}</span>
@@ -567,10 +567,10 @@ export default function SingleSupplier() {
       ) : activeTab === 'inventory' ? (
         <div className="space-y-4">
           {(!supplier.supplied_parts || supplier.supplied_parts.length === 0) ? (
-            <div className="glass-card p-10 text-center text-surface-500 max-w-md mx-auto space-y-2">
+            <div className="glass-card p-10 text-center text-surface-400 max-w-md mx-auto space-y-2">
               <Package className="w-12 h-12 text-surface-700 mx-auto" />
               <h3 className="text-white font-bold text-sm">لا توجد قطع غيار مرتبطة</h3>
-              <p className="text-xs text-surface-500 leading-relaxed">
+              <p className="text-xs text-surface-400 leading-relaxed">
                 لم يتم إسناد قطع غيار في المخزون لهذا المورد بعد. عند تسجيل صفقات توريد جديدة، ستظهر القطع تلقائياً هنا.
               </p>
             </div>
@@ -600,7 +600,7 @@ export default function SingleSupplier() {
                     <div className="space-y-0.5">
                       {'purchase_price' in part ? (
                         <>
-                          <span className="text-surface-500 text-[10px] block">متوسط التكلفة</span>
+                          <span className="text-surface-400 text-[10px] block">متوسط التكلفة</span>
                           <span className="text-white font-mono font-bold text-sm">{formatCurrency(part.purchase_price)} ج.س</span>
                           {part.cost_currency && part.foreign_cost != null && (
                             <span className="block text-[10px] text-surface-400 font-mono">
@@ -610,14 +610,14 @@ export default function SingleSupplier() {
                         </>
                       ) : (
                         <>
-                          <span className="text-surface-500 text-[10px] block">سعر البيع</span>
+                          <span className="text-surface-400 text-[10px] block">سعر البيع</span>
                           <span className="text-white font-mono font-bold text-sm">{formatCurrency(part.selling_price)} ج.س</span>
                         </>
                       )}
                     </div>
 
                     <div className="text-left space-y-0.5">
-                      <span className="text-surface-500 text-[10px] block">الكمية المتوفرة</span>
+                      <span className="text-surface-400 text-[10px] block">الكمية المتوفرة</span>
                       <span className={`font-mono font-bold text-sm ${part.is_low_stock ? 'text-danger-400' : 'text-success-400'}`}>
                         {part.stock_quantity} قطعة
                       </span>
@@ -632,10 +632,10 @@ export default function SingleSupplier() {
         /* Deals History Table */
         <div className="glass-card overflow-hidden">
           {deals.length === 0 ? (
-            <div className="p-10 text-center text-surface-500 max-w-sm mx-auto space-y-2">
+            <div className="p-10 text-center text-surface-400 max-w-sm mx-auto space-y-2">
               <Clock className="w-12 h-12 text-surface-700 mx-auto" />
               <h3 className="text-white font-bold text-sm">سجل التعاملات فارغ</h3>
-              <p className="text-xs text-surface-500 leading-relaxed">
+              <p className="text-xs text-surface-400 leading-relaxed">
                 لم يتم تسجيل صفقات توريد مسبقة مع هذا المورد. سجل توريدة جديدة لتحديث الحسابات.
               </p>
             </div>
@@ -669,14 +669,14 @@ export default function SingleSupplier() {
                             {deal.currency}
                           </span>
                         ) : (
-                          <span className="text-surface-500">جنيه</span>
+                          <span className="text-surface-400">جنيه</span>
                         )}
                       </td>
                       {dealsHaveCosts && (
                         <td className="p-4 text-left font-mono whitespace-nowrap">
                           {formatCurrency(deal.purchase_price)}
                           {deal.currency && deal.foreign_unit_cost != null && (
-                            <span className="block text-[10px] text-surface-500 mt-0.5" dir="ltr">
+                            <span className="block text-[10px] text-surface-400 mt-0.5" dir="ltr">
                               {formatRate(deal.foreign_unit_cost)} {deal.currency} × {formatRate(deal.exchange_rate)}
                             </span>
                           )}
@@ -688,9 +688,9 @@ export default function SingleSupplier() {
                         </td>
                       )}
                       <td className="p-4 text-center whitespace-nowrap">
-                        {deal.payment_method_display || <span className="text-surface-500">غير محدد</span>}
+                        {deal.payment_method_display || <span className="text-surface-400">غير محدد</span>}
                         {deal.bank_account_name && (
-                          <span className="block text-[10px] text-surface-500 mt-0.5">{deal.bank_account_name}</span>
+                          <span className="block text-[10px] text-surface-400 mt-0.5">{deal.bank_account_name}</span>
                         )}
                       </td>
                       <td className="p-4 text-center">
@@ -699,7 +699,7 @@ export default function SingleSupplier() {
                             {deal.invoice_reference}
                           </span>
                         ) : (
-                          <span className="text-surface-500">-</span>
+                          <span className="text-surface-400">-</span>
                         )}
                       </td>
                       {isManager && (
@@ -946,7 +946,7 @@ export default function SingleSupplier() {
                 ) : (
                   <>
                     <div className="relative">
-                      <Search className="w-4 h-4 text-surface-500 absolute right-3 top-2.5" aria-hidden="true" />
+                      <Search className="w-4 h-4 text-surface-400 absolute right-3 top-2.5" aria-hidden="true" />
                       <input
                         type="search"
                         value={partSearch}
@@ -963,7 +963,7 @@ export default function SingleSupplier() {
                       onChange={(e) => handlePartChange(e.target.value)}
                       className={`${INPUT_CLASS} py-2.5 mt-2`}
                     >
-                      <option value="" className="bg-surface-950 text-surface-500">
+                      <option value="" className="bg-surface-950 text-surface-400">
                         -- اختر من كتالوج قطع الغيار ({filteredParts.length}) --
                       </option>
                       {filteredParts.map(p => (
@@ -1038,7 +1038,7 @@ export default function SingleSupplier() {
                           className={`${INPUT_CLASS} pl-12 font-mono text-left`}
                           dir="ltr"
                         />
-                        <span className="absolute left-3 top-2 text-[10px] text-surface-500 font-bold" aria-hidden="true">{currency}</span>
+                        <span className="absolute left-3 top-2 text-[10px] text-surface-400 font-bold" aria-hidden="true">{currency}</span>
                       </div>
                     </div>
                     <div className="space-y-1">
@@ -1100,7 +1100,7 @@ export default function SingleSupplier() {
                       className={`${INPUT_CLASS} pl-12 font-mono text-left`}
                       dir="ltr"
                     />
-                    <span className="absolute left-3 top-2 text-[10px] text-surface-500 font-bold" aria-hidden="true">SDG</span>
+                    <span className="absolute left-3 top-2 text-[10px] text-surface-400 font-bold" aria-hidden="true">SDG</span>
                   </div>
                 </div>
               )}

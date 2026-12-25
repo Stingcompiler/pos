@@ -299,7 +299,7 @@ export default function Transfers() {
               value={searchInput}
               onChange={(event) => changeSearch(event.target.value)}
               placeholder="رقم الإشعار، حساب المرسل، أو العميل"
-              className="w-full px-3 py-2 pr-9 rounded-xl bg-surface-900 border border-white/10 text-white text-sm h-10 focus:border-primary-500 placeholder-surface-500"
+              className="w-full px-3 py-2 pr-9 rounded-xl bg-surface-900 border border-white/10 text-white text-sm h-10 focus:border-primary-500 placeholder-surface-400"
             />
             <Search className="absolute right-3 top-3 w-4 h-4 text-surface-400" aria-hidden="true" />
           </div>
@@ -339,7 +339,7 @@ export default function Transfers() {
               tone="danger"
             />
           </div>
-          <p className="text-[11px] text-surface-500">
+          <p className="text-[11px] text-surface-400">
             الإجماليات حسب التاريخ والحساب والبحث، بغضّ النظر عن فلتر حالة المطابقة.
             {totalsPartial && ' محسوبة على أحدث 2000 تحويل فقط؛ اختر يوماً لإجماليات دقيقة.'}
           </p>

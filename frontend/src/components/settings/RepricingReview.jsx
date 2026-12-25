@@ -173,12 +173,12 @@ export default function RepricingReview({ refreshKey = 0 }) {
                   <td className="px-4 py-2.5 text-white font-medium">{change.name}</td>
                   <td className="px-4 py-2.5 text-surface-400 font-mono text-xs" dir="ltr">{change.part_number}</td>
                   <td className="px-4 py-2.5 text-left font-mono text-surface-300 whitespace-nowrap">
-                    {formatRate(change.foreign_cost)} <span className="text-[10px] text-surface-500">{change.currency}</span>
+                    {formatRate(change.foreign_cost)} <span className="text-[10px] text-surface-400">{change.currency}</span>
                   </td>
                   <td className="px-4 py-2.5 text-left font-mono text-surface-300">{formatRate(change.rate)}</td>
                   <td className="px-4 py-2.5 text-left font-mono whitespace-nowrap">
-                    <span className="text-surface-500 line-through">{formatCurrency(change.old_price)}</span>
-                    <span className="text-surface-500 mx-1.5" aria-hidden="true">←</span>
+                    <span className="text-surface-400 line-through">{formatCurrency(change.old_price)}</span>
+                    <span className="text-surface-400 mx-1.5" aria-hidden="true">←</span>
                     <span className="text-white font-bold">{formatCurrency(change.new_price)}</span>
                   </td>
                   <td className="px-4 py-2.5 text-left whitespace-nowrap">

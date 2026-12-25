@@ -412,7 +412,7 @@ export default function ProductLanding({ demoAccounts = [] }) {
       </main>
 
       <footer className="border-t border-white/5">
-        <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-surface-500">
+        <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-surface-400">
           <div className="flex items-center gap-2">
             <BrandMark className="w-7 h-7 rounded-lg" />
             <span className="text-surface-300 font-bold">اسبير</span>

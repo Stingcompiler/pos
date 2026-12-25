@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2, Pencil, Plus, Save, Trash2, UserCheck, UserX } from 'lucide-react';
 import api from '../api/axios';
+import { ErrorState } from '../components/cash/PageStates';
 import ModalShell from '../components/sales/ModalShell';
 import Pagination from '../components/sales/Pagination';
 import { useAuth } from '../context/useAuth';
@@ -14,7 +15,7 @@ const ICON_BUTTON = 'p-2 rounded-lg text-surface-400 transition-all';
 
 export default function Users() {
   const { user: me } = useAuth();
-  const { items: users, count, page, setPage, loading, reload: load } = usePagedList('users/', { pageSize: PAGE_SIZE });
+  const { items: users, count, page, setPage, loading, error: listError, reload: load } = usePagedList('users/', { pageSize: PAGE_SIZE });
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null); // null = مستخدم جديد
   const [saving, setSaving] = useState(false);
@@ -98,7 +99,8 @@ export default function Users() {
         <th className="px-5 py-4 text-center text-surface-400 font-medium">إجراءات</th>
       </tr></thead><tbody>
         {loading ? <tr><td colSpan="5" className="py-12 text-center"><Loader2 className="w-6 h-6 text-primary-500 animate-spin mx-auto" /></td></tr>
-        : users.length===0 ? <tr><td colSpan="5" className="py-12 text-center text-surface-500">لا يوجد مستخدمون</td></tr>
+        : listError ? <tr><td colSpan="5"><ErrorState message={apiErrorMessage(listError, 'تعذّر تحميل المستخدمين.')} onRetry={load} /></td></tr>
+        : users.length===0 ? <tr><td colSpan="5" className="py-12 text-center text-surface-400">لا يوجد مستخدمون</td></tr>
         : users.map(u=>(
           <tr key={u.id} className="border-b border-white/3 hover:bg-white/2 transition-colors">
             <td className="px-5 py-3.5 text-white font-medium">{u.username}</td>

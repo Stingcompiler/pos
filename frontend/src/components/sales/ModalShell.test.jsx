@@ -65,4 +65,57 @@ describe('ModalShell', () => {
     fireEvent.mouseDown(screen.getByRole('dialog').parentElement);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  describe('بيانات لم تُحفظ', () => {
+    const openAndType = (props) => {
+      const onClose = vi.fn();
+      render(<Harness onClose={onClose} {...props} />);
+      fireEvent.click(screen.getByRole('button', { name: 'فتح' }));
+      fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: 'فلاتر' } });
+      return onClose;
+    };
+
+    it('Escape بعد الكتابة يسأل، و«متابعة الكتابة» تعيد إلى الحقل بما كُتب', () => {
+      const onClose = openAndType();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'متابعة الكتابة' }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.getByLabelText('الاسم')).toHaveValue('فلاتر');
+      expect(screen.getByLabelText('الاسم')).toHaveFocus();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('Escape مرتين لا يمسح ما كُتب', () => {
+      const onClose = openAndType();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('زر × والنقر خارج النافذة يسألان، و«تجاهل وإغلاق» يغلق', () => {
+      const onClose = openAndType({ closeOnBackdrop: true });
+      fireEvent.mouseDown(screen.getByRole('dialog').parentElement);
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'متابعة الكتابة' }));
+      fireEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
+      fireEvent.click(screen.getByRole('button', { name: 'تجاهل وإغلاق' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('نافذتان متراكبتان: Escape يغلق العليا فقط', () => {
+    const [outer, inner] = [vi.fn(), vi.fn()];
+    render(
+      <>
+        <ModalShell title="بيع الطلب" onClose={outer} />
+        <ModalShell title="عميل جديد" onClose={inner} />
+      </>,
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
 });
