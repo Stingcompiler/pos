@@ -18,7 +18,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from . import services
-from .models import BankAccount, DailyClose, ExchangeRate, Expense, Payment, SaleReturn, StockCount, StockCountLine, SparePart
+from .models import (
+    BankAccount, DailyClose, ExchangeRate, Expense, OwnerMovement, Payment, SaleReturn, SparePart,
+    StockCount, StockCountLine,
+)
 from .permissions import IsManagerOrSupervisor, RoleBasedPermission
 from .serializers import (
     PRIVILEGED_ROLES,
@@ -26,6 +29,7 @@ from .serializers import (
     DailyCloseSerializer,
     ExchangeRateSerializer,
     ExpenseSerializer,
+    OwnerMovementSerializer,
     PaymentSerializer,
     RejectTransferSerializer,
     SaleReturnSerializer,
@@ -57,7 +61,7 @@ class BankAccountViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         account = self.get_object()
         if any(getattr(account, related).exists() for related in (
-                'payments', 'expenses', 'supply_deals', 'supplier_payments')):
+                'payments', 'expenses', 'supply_deals', 'supplier_payments', 'owner_movements')):
             return Response(
                 {'detail': 'للحساب دفعات مسجّلة؛ عطّله بدل حذفه.'},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -222,6 +226,27 @@ class ExpenseViewSet(viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         self._ensure_open(instance.date)
         instance.delete()
+
+
+class OwnerMovementViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
+                           mixins.CreateModelMixin, mixins.DestroyModelMixin,
+                           viewsets.GenericViewSet):
+    """سحوبات المالك وإيداعاته. لا تعديل: الخطأ يحذفه المدير ويُسجَّل من جديد."""
+
+    serializer_class = OwnerMovementSerializer
+    permission_classes = [IsAuthenticated, IsManagerOrSupervisor, RoleBasedPermission]
+
+    def get_queryset(self):
+        qs = OwnerMovement.objects.select_related('bank_account', 'created_by')
+        if self.request.query_params.get('date'):
+            qs = qs.filter(date=parse_day(self.request.query_params['date']))
+        return qs
+
+    def perform_destroy(self, instance):
+        try:
+            services.delete_owner_movement(instance)
+        except services.InventoryError as exc:
+            raise business_error(exc)
 
 
 @api_view(['GET'])

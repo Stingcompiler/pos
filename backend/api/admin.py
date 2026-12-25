@@ -19,6 +19,7 @@ from .models import (
     DailyClose,
     ExchangeRate,
     Expense,
+    OwnerMovement,
     Payment,
     SaleReturn,
     SaleReturnItem,
@@ -453,6 +454,13 @@ class ExpenseAdmin(admin.ModelAdmin):
         if not change:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(OwnerMovement)
+class OwnerMovementAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ['date', 'kind', 'method', 'amount', 'bank_account', 'created_by', 'created_at']
+    list_filter = ['kind', 'method', 'date']
+    date_hierarchy = 'date'
 
 
 @admin.register(DailyClose)

@@ -3,8 +3,8 @@ import { formatCurrency } from '../../utils/currency';
 import { cashDifference, expectedCash, toCents } from './cashMath';
 
 /**
- * حساب الدرج: بداية اليوم + الوارد نقداً − المردود − المصروف − المشتريات − سداد الموردين
- * = المتوقع.
+ * حساب الدرج: بداية اليوم + الوارد نقداً وإيداع المالك − المردود − المصروف − المشتريات
+ * − سداد الموردين − سحب المالك = المتوقع.
  *
  * نقد بداية اليوم قابل للتعديل قبل الإقفال (الافتراضي ما عُدّ في آخر إقفال)؛
  * بعد الإقفال يُعرض كما حُفظ في سجل الإقفال.
@@ -25,16 +25,20 @@ export default function CashBoxPanel({
     cashExpenses: summary.cash_expenses,
     cashPurchases: summary.cash_purchases,
     cashSupplierPayments: summary.cash_supplier_payments,
+    cashOwnerIn: summary.cash_owner_in,
+    cashOwnerOut: summary.cash_owner_out,
   });
   const expected = closed ? liveExpected : summary.expected_cash;
   const drift = closed ? cashDifference(liveExpected, close.expected_cash) : 0;
 
   const rows = [
     { sign: '+', label: 'نقد وارد (مبيعات وتحصيلات)', value: summary.cash_in, tone: 'text-success-400' },
+    { sign: '+', label: 'إيداع من المالك', value: summary.cash_owner_in ?? 0, tone: 'text-success-400' },
     { sign: '−', label: 'ردّ نقدي للمرتجعات', value: summary.cash_refunds, tone: 'text-danger-400' },
     { sign: '−', label: 'مصروفات نقدية', value: summary.cash_expenses, tone: 'text-danger-400' },
     { sign: '−', label: 'بضاعة دُفعت نقداً للموردين', value: summary.cash_purchases ?? 0, tone: 'text-danger-400' },
     { sign: '−', label: 'سداد ديون الموردين نقداً', value: summary.cash_supplier_payments ?? 0, tone: 'text-danger-400' },
+    { sign: '−', label: 'سحب للمالك', value: summary.cash_owner_out ?? 0, tone: 'text-danger-400' },
   ];
 
   return (

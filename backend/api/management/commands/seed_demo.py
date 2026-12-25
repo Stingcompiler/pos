@@ -24,7 +24,7 @@ from django.utils import timezone
 
 from api import services
 from api.models import (
-    BankAccount, CarModel, Category, ContactMethod, Customer, CustomUser, Expense, Invoice,
+    BankAccount, CarModel, Category, ContactMethod, Customer, CustomUser, Expense, Invoice, OwnerMovement,
     Payment, PublicOrder, PublicOrderItem, SiteSetting, SparePart, StockMovement, Supplier,
 )
 
@@ -217,6 +217,8 @@ class Command(BaseCommand):
                                method='cash', description='ترحيل بضاعة من السوق العربي', created_by=manager)
         Expense.objects.create(date=timezone.localdate() - timedelta(days=1), category='كهرباء',
                                amount=Decimal('40000'), method='cash', description='', created_by=manager)
+        OwnerMovement.objects.create(date=timezone.localdate(), kind='withdrawal', amount=Decimal('20000'),
+                                     method='cash', note='مصروف البيت', created_by=manager)
 
         for name, phone, location, lines in (
             ('ياسر عبدالله', '0999000111', 'كسلا', [(parts[5], 1), (parts[9], 4)]),

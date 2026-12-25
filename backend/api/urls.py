@@ -25,6 +25,7 @@ router.register(r'bank-accounts', views_finance.BankAccountViewSet, basename='ba
 router.register(r'payments', views_finance.PaymentViewSet, basename='payment')
 router.register(r'sale-returns', views_finance.SaleReturnViewSet, basename='salereturn')
 router.register(r'expenses', views_finance.ExpenseViewSet, basename='expense')
+router.register(r'owner-movements', views_finance.OwnerMovementViewSet, basename='owner-movement')
 router.register(r'daily-closes', views_finance.DailyCloseViewSet, basename='dailyclose')
 router.register(r'exchange-rates', views_finance.ExchangeRateViewSet, basename='exchangerate')
 router.register(r'stock-counts', views_finance.StockCountViewSet, basename='stockcount')

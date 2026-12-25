@@ -32,6 +32,7 @@ from .models import (
     Expense,
     Invoice,
     InvoiceItem,
+    OwnerMovement,
     Payment,
     PublicOrder,
     SaleReturn,
@@ -1568,6 +1569,10 @@ def unclosed_cash_days(day) -> dict:
     add(Expense.objects.filter(
         method=Expense.Method.CASH, date__gte=first, date__lt=day,
     ).values('date').annotate(v=Sum('amount')).order_by('date').values_list('date', 'v'), -1)
+    owner = OwnerMovement.objects.filter(method=OwnerMovement.Method.CASH, date__gte=first, date__lt=day)
+    for kind, sign in ((OwnerMovement.Kind.DEPOSIT, 1), (OwnerMovement.Kind.WITHDRAWAL, -1)):
+        add(owner.filter(kind=kind).values('date').annotate(v=Sum('amount'))
+            .order_by('date').values_list('date', 'v'), sign)
     return dict(sorted(net.items()))
 
 
@@ -1596,6 +1601,10 @@ def daily_summary(day, opening_cash=None) -> dict:
     cash_purchases = total(purchases.filter(payment_method=SupplyDeal.PaymentMethod.CASH), 'total_cost')
     supplier_payments = SupplierPayment.objects.filter(created_at__gte=start, created_at__lt=end)
     cash_supplier_payments = total(supplier_payments.filter(method=SupplierPayment.Method.CASH))
+    owner = OwnerMovement.objects.filter(date=day)
+    owner_cash = owner.filter(method=OwnerMovement.Method.CASH)
+    cash_owner_in = total(owner_cash.filter(kind=OwnerMovement.Kind.DEPOSIT))
+    cash_owner_out = total(owner_cash.filter(kind=OwnerMovement.Kind.WITHDRAWAL))
 
     banks = {}
 
@@ -1621,6 +1630,9 @@ def daily_summary(day, opening_cash=None) -> dict:
         bank_row(deal.bank_account)['out'] += deal.total_cost
     for payment in supplier_payments.filter(method=SupplierPayment.Method.BANK).select_related('bank_account'):
         bank_row(payment.bank_account)['out'] += payment.amount
+    for movement in owner.filter(method=OwnerMovement.Method.BANK).select_related('bank_account'):
+        side = 'in' if movement.kind == OwnerMovement.Kind.DEPOSIT else 'out'
+        bank_row(movement.bank_account)[side] += movement.amount
 
     return {
         'date': day.isoformat(),
@@ -1638,13 +1650,45 @@ def daily_summary(day, opening_cash=None) -> dict:
         'cash_expenses': cash_expenses,
         'cash_purchases': cash_purchases,
         'cash_supplier_payments': cash_supplier_payments,
+        'cash_owner_in': cash_owner_in,
+        'cash_owner_out': cash_owner_out,
         'expected_cash': (
-            opening_cash + cash_in - cash_refunds - cash_expenses - cash_purchases - cash_supplier_payments
+            opening_cash + cash_in + cash_owner_in - cash_refunds - cash_expenses - cash_purchases
+            - cash_supplier_payments - cash_owner_out
         ),
         'unclosed_days': [row_day.isoformat() for row_day in unclosed_cash_days(day)],
         'banks': sorted(banks.values(), key=lambda row: row['bank']),
         'closed': DailyClose.objects.filter(date=day).exists(),
     }
+
+
+def record_owner_movement(
+    *, kind, method, amount, user, day=None, bank_account=None, note='',
+) -> OwnerMovement:
+    """سحب المالك أو إيداعه في يوم مفتوح. لا يمس الربح ولا المصروفات."""
+    day = day or timezone.localdate()
+    amount = Decimal(str(amount))
+    if not amount.is_finite() or amount <= 0:
+        raise PaymentError('المبلغ يجب أن يكون أكبر من صفر.')
+    if kind not in OwnerMovement.Kind.values or method not in OwnerMovement.Method.values:
+        raise PaymentError('نوع الحركة أو طريقتها غير صالحة.')
+    if day > timezone.localdate():
+        raise PaymentError('لا تُسجَّل حركة ليوم لم يأتِ بعد.')
+    if method == OwnerMovement.Method.CASH:
+        bank_account = None
+    elif bank_account is None:
+        raise PaymentError('حدّد الحساب البنكي.')
+    ensure_day_open(day)
+    return OwnerMovement.objects.create(
+        date=day, kind=kind, method=method, amount=amount, bank_account=bank_account,
+        note=note or '', created_by=user,
+    )
+
+
+def delete_owner_movement(movement) -> None:
+    """حذف حركة سُجّلت خطأً، ما لم يُقفل يومها."""
+    ensure_day_open(movement.date)
+    movement.delete()
 
 
 def close_day(*, day, counted_cash, user, opening_cash=None, notes='') -> DailyClose:

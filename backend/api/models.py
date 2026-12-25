@@ -1155,6 +1155,47 @@ class Expense(models.Model):
         return f"{self.category} - {self.amount}"
 
 
+class OwnerMovement(models.Model):
+    """
+    سحب المالك من مال المحل أو إيداعه فيه. ليس مصروفاً ولا مبيعات: يغيّر النقد
+    المتوقع (أو حركة الحساب البنكي) ولا يدخل في الربح.
+    """
+
+    class Kind(models.TextChoices):
+        WITHDRAWAL = 'withdrawal', 'سحب للمالك'
+        DEPOSIT = 'deposit', 'إيداع من المالك'
+
+    class Method(models.TextChoices):
+        CASH = 'cash', 'نقداً (الصندوق)'
+        BANK = 'bank', 'حساب بنكي'
+
+    date = models.DateField(verbose_name='التاريخ')
+    kind = models.CharField(max_length=10, choices=Kind.choices, verbose_name='النوع')
+    method = models.CharField(
+        max_length=10, choices=Method.choices, default=Method.CASH, verbose_name='الطريقة',
+    )
+    amount = models.DecimalField(
+        max_digits=14, decimal_places=2, validators=[MinValueValidator(0)], verbose_name='المبلغ',
+    )
+    bank_account = models.ForeignKey(
+        BankAccount, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='owner_movements', verbose_name='الحساب البنكي',
+    )
+    note = models.CharField(max_length=255, blank=True, default='', verbose_name='ملاحظة')
+    created_by = models.ForeignKey(
+        CustomUser, on_delete=models.PROTECT, related_name='owner_movements', verbose_name='بواسطة',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'حركة المالك'
+        verbose_name_plural = 'سحوبات المالك وإيداعاته'
+        ordering = ['-date', '-created_at']
+
+    def __str__(self):
+        return f"{self.get_kind_display()} - {self.amount}"
+
+
 class DailyClose(models.Model):
     """إقفال يومية: لقطة الصندوق المتوقع مقابل النقد المعدود فعلاً."""
 

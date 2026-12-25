@@ -34,6 +34,11 @@ const EXPENSE = {
   bank_account: null, bank_account_name: null, description: '', created_by_name: 'sara',
 };
 
+const WITHDRAWAL = {
+  id: 7, date: '2026-10-07', kind: 'withdrawal', kind_display: 'سحب للمالك', amount: '400.00', method: 'cash',
+  bank_account: null, bank_account_name: null, note: 'مصروف البيت', created_by_name: 'sara',
+};
+
 function mockApi() {
   api.get.mockImplementation((url, config = {}) => {
     const params = config.params || {};
@@ -47,6 +52,7 @@ function mockApi() {
       return Promise.resolve({ data: SUMMARY });
     }
     if (url === 'expenses/') return Promise.resolve({ data: { count: 1, next: null, results: [EXPENSE] } });
+    if (url === 'owner-movements/') return Promise.resolve({ data: { count: 1, next: null, results: [WITHDRAWAL] } });
     if (url === 'daily-closes/') return Promise.resolve({ data: { count: 0, next: null, results: [] } });
     if (url === 'bank-accounts/') return Promise.resolve({ data: { count: 0, next: null, results: [] } });
     if (url === 'receipt-settings/') return Promise.resolve({ data: { site_name: 'دال موتورز' } });
@@ -123,6 +129,46 @@ describe('صفحة إقفال اليومية', () => {
     renderPage('manager');
     await screen.findByText('ترحيل');
     expect(screen.getByRole('button', { name: 'حذف مصروف ترحيل' })).toBeInTheDocument();
+  });
+
+  it('تسجّل سحب المالك في يوم الصفحة ثم تعيد حساب الملخص', async () => {
+    mockApi();
+    api.post.mockResolvedValue({ data: {} });
+    renderPage('supervisor');
+    expect(await screen.findByText('مصروف البيت')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /حذف سحب للمالك/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'سحب للمالك' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'تسجيل السحب' }));
+    expect(within(dialog).getByText(/أكبر من صفر/)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText('المبلغ *'), { target: { value: '٢٥٠' } });
+    const summaries = () => api.get.mock.calls.filter(([url]) => url === 'daily-summary/').length;
+    const before = summaries();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'تسجيل السحب' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('owner-movements/', {
+      date: expect.any(String), kind: 'withdrawal', method: 'cash', amount: '250', bank_account: null, note: '',
+    }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(summaries()).toBe(before + 1);
+  });
+
+  it('اليوم المُقفل يعرض حركة المالك دون تسجيل أو حذف', async () => {
+    mockApi();
+    const base = api.get.getMockImplementation();
+    const close = {
+      id: 3, opening_cash: '1000.00', expected_cash: '6500.00', counted_cash: '6500.00', difference: '0.00',
+      summary: {}, notes: '', closed_by_name: 'sara', closed_at: '2026-10-07T18:00:00Z',
+    };
+    api.get.mockImplementation((url, config) => (url === 'daily-summary/'
+      ? Promise.resolve({ data: { ...SUMMARY, closed: true, close } })
+      : base(url, config)));
+    renderPage('manager');
+    expect(await screen.findByText('مصروف البيت')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'سحب للمالك' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /حذف سحب للمالك/ })).not.toBeInTheDocument();
   });
 
   it('خطأ تحميل الملخص يعرض رسالة مع إعادة المحاولة', async () => {
