@@ -49,7 +49,7 @@ export default class ErrorBoundary extends Component {
           {this.state.error?.message && (
             <p
               dir="ltr"
-              className="text-[10px] text-surface-550 font-mono bg-surface-950/60 border border-white/5 rounded-xl p-3 text-left break-all"
+              className="text-[10px] text-surface-400 font-mono bg-surface-950/60 border border-white/5 rounded-xl p-3 text-left break-all"
             >
               {this.state.error.message}
             </p>

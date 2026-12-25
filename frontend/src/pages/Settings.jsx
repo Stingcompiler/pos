@@ -390,7 +390,7 @@ export default function SettingsView() {
                 </div>
 
                 <div>
-                  <label htmlFor="branding-hero-title" className="block text-sm text-surface-300 mb-2 font-medium">عنوان قسم الترحيب (Hero Title) *</label>
+                  <label htmlFor="branding-hero-title" className="block text-sm text-surface-300 mb-2 font-medium">عنوان قسم الترحيب *</label>
                   <input
                     id="branding-hero-title"
                     type="text"
@@ -403,7 +403,7 @@ export default function SettingsView() {
                 </div>
 
                 <div>
-                  <label htmlFor="branding-hero-subtitle" className="block text-sm text-surface-300 mb-2 font-medium">الوصف الترحيبي (Hero Subtitle) *</label>
+                  <label htmlFor="branding-hero-subtitle" className="block text-sm text-surface-300 mb-2 font-medium">الوصف الترحيبي *</label>
                   <textarea
                     id="branding-hero-subtitle"
                     rows="4"
@@ -422,7 +422,7 @@ export default function SettingsView() {
                     className="w-full sm:w-auto flex items-center justify-center gap-2 h-10 px-6 rounded-xl gradient-primary text-white text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all"
                   >
                     {brandingSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>حفظ التعديلات الهوية</span>
+                    <span>حفظ تعديلات الهوية</span>
                   </button>
                 </div>
               </form>
@@ -483,7 +483,7 @@ export default function SettingsView() {
               </div>
             ) : contacts.length === 0 ? (
               <div className="glass-card py-16 flex flex-col items-center justify-center text-center">
-                <HelpCircle className="w-10 h-10 text-surface-600 opacity-30 mb-3" />
+                <HelpCircle className="w-10 h-10 text-surface-400 opacity-30 mb-3" />
                 <h3 className="font-bold text-white text-base">لا توجد وسائل اتصال مسجلة</h3>
                 <p className="text-xs text-surface-400 mt-1">أضف أرقام هواتف، روابط فيسبوك، أو واتساب لتظهر للجمهور.</p>
               </div>
@@ -565,7 +565,7 @@ export default function SettingsView() {
                           {c.is_active ? (
                             <ToggleRight className="w-8 h-8 text-primary-500" aria-hidden="true" />
                           ) : (
-                            <ToggleLeft className="w-8 h-8 text-surface-600" aria-hidden="true" />
+                            <ToggleLeft className="w-8 h-8 text-surface-400" aria-hidden="true" />
                           )}
                         </button>
                       </div>

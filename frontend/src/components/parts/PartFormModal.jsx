@@ -303,7 +303,7 @@ export default function PartFormModal({
                 </legend>
                 {carModels.length > CAR_FILTER_THRESHOLD && (
                   <div className="relative mb-1.5">
-                    <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-surface-500" />
+                    <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-surface-400" />
                     <label htmlFor="part-form-car-filter" className="sr-only">تصفية قائمة السيارات</label>
                     <input id="part-form-car-filter" type="search" value={carFilter}
                       onChange={(e) => setCarFilter(e.target.value)} onKeyDown={blockEnter} placeholder="تصفية: تويوتا، هايلوكس..."
@@ -312,9 +312,9 @@ export default function PartFormModal({
                 )}
                 <div className="w-full px-3 py-2 rounded-xl bg-surface-900/50 border border-white/10 text-white text-xs max-h-[150px] overflow-y-auto space-y-1">
                   {carModels.length === 0 ? (
-                    <p className="text-surface-500 py-1">لا توجد موديلات مسجّلة.</p>
+                    <p className="text-surface-400 py-1">لا توجد موديلات مسجّلة.</p>
                   ) : visibleCars.length === 0 ? (
-                    <p className="text-surface-500 py-1">لا موديلات مطابقة للتصفية.</p>
+                    <p className="text-surface-400 py-1">لا موديلات مطابقة للتصفية.</p>
                   ) : visibleCars.map((car) => {
                     const isChecked = form.compatible_cars.includes(car.id);
                     return (
@@ -452,13 +452,13 @@ export default function PartFormModal({
                     السعر المقترح بسعر الصرف الحالي:{' '}
                     <span className="text-accent-400 font-extrabold font-mono text-sm">{formatCurrency(suggestion.value)}</span>
                   </p>
-                  <p className="text-surface-500 mt-1">
+                  <p className="text-surface-400 mt-1">
                     {suggestion.withMarkup
                       ? `= ${form.foreign_cost} ${form.cost_currency} × ${formatCurrency(rate)} × (1 + ${markup.value}% ${MARKUP_SOURCE_LABELS[markup.source]})`
                         + (Number(siteDefaults?.price_rounding) > 0 ? ` مقرّباً لأعلى إلى ${siteDefaults.price_rounding}` : '')
                       : `= التكلفة × سعر الصرف فقط (هامش المؤسسة غير معروف حالياً)`}
                   </p>
-                  <p className="text-surface-500 mt-0.5">
+                  <p className="text-surface-400 mt-0.5">
                     للاطلاع فقط: سعر البيع لا يتغيّر إلا بما تكتبه في حقله أو عند تحديث الأسعار بسعر الصرف.
                   </p>
                 </div>

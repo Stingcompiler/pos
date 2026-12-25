@@ -7,6 +7,8 @@ import usePagedList from '../hooks/usePagedList';
 import { useAuth } from '../context/useAuth';
 import { Car, Plus, Edit3, Trash2, Loader2, Save, Search } from 'lucide-react';
 import ModalShell from '../components/sales/ModalShell';
+import { ErrorState, InlineAlert } from '../components/cash/PageStates';
+import { apiErrorMessage } from '../utils/api';
 
 const PAGE_SIZE = 25;
 
@@ -15,12 +17,13 @@ export default function CarModels() {
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebouncedValue(searchQuery.trim());
   const {
-    items: models, count, page, setPage, loading, reload: loadModels,
+    items: models, count, page, setPage, loading, error: listError, reload: loadModels,
   } = usePagedList('car-models/', { pageSize: PAGE_SIZE, params: { search: debouncedSearch } });
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
 
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -94,11 +97,12 @@ export default function CarModels() {
 
   const handleDelete = async (id) => {
     if (!confirm('هل أنت متأكد من حذف هذا الموديل؟')) return;
+    setPageError('');
     try {
       await api.delete(`car-models/${id}/`);
       loadModels();
-    } catch {
-      alert('فشل حذف الموديل');
+    } catch (err) {
+      setPageError(apiErrorMessage(err, 'تعذّر حذف الموديل.'));
     }
   };
 
@@ -125,9 +129,11 @@ export default function CarModels() {
         <input type="text" aria-label="بحث في موديلات السيارات" value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pr-12 pl-4 py-3 rounded-xl bg-surface-900/50 border border-white/10 text-white
-            placeholder-surface-500 focus:border-primary-500 transition-colors text-sm"
+            placeholder-surface-400 focus:border-primary-500 transition-colors text-sm"
           placeholder="ابحث بالماركة أو الموديل..." />
       </div>
+
+      {pageError && <div className="mb-4"><InlineAlert onDismiss={() => setPageError('')}>{pageError}</InlineAlert></div>}
 
       <div className="glass-card overflow-hidden">
         <div className="relative overflow-x-auto">
@@ -148,8 +154,12 @@ export default function CarModels() {
             <tbody>
               {loading ? (
                 <tr><td colSpan="7" className="py-12 text-center"><Loader2 className="w-6 h-6 text-primary-500 animate-spin mx-auto" /></td></tr>
+              ) : listError ? (
+                <tr><td colSpan="7"><ErrorState message={apiErrorMessage(listError, 'تعذّر تحميل الموديلات.')} onRetry={loadModels} /></td></tr>
               ) : models.length === 0 ? (
-                <tr><td colSpan="7" className="py-12 text-center text-surface-500">لا توجد موديلات مضافة</td></tr>
+                <tr><td colSpan="7" className="py-12 text-center text-surface-400">
+                  {debouncedSearch ? `لا موديلات تطابق «${debouncedSearch}»` : 'لا توجد موديلات مضافة'}
+                </td></tr>
               ) : (
                 models.map((model) => (
                   <tr key={model.id} className="border-b border-white/3 hover:bg-white/2 transition-colors">
@@ -158,14 +168,14 @@ export default function CarModels() {
                         <img src={model.image} alt={model.brand} className="w-10 h-10 rounded-lg object-cover border border-white/5" />
                       ) : (
                         <div className="w-10 h-10 rounded-lg bg-surface-900 border border-white/5 flex items-center justify-center">
-                          <Car className="w-5 h-5 text-surface-650" />
+                          <Car className="w-5 h-5 text-surface-400" />
                         </div>
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-white font-bold">{model.brand}</td>
                     <td className="px-5 py-3.5 text-surface-200 font-semibold">{model.model_name}</td>
                     <td className="px-5 py-3.5 text-xs text-surface-450 truncate max-w-xs leading-relaxed">
-                      {model.description ? model.description : <span className="text-surface-600 italic">لا يوجد وصف...</span>}
+                      {model.description ? model.description : <span className="text-surface-400 italic">لا يوجد وصف...</span>}
                     </td>
                     <td className="px-5 py-3.5 text-surface-300 font-mono">{model.year_start}</td>
                     <td className="px-5 py-3.5 text-surface-400 font-mono">{model.year_end || 'حتى الآن'}</td>

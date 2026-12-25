@@ -251,7 +251,7 @@ export default function FilterPage() {
             <div className="space-y-2">
               <label htmlFor="shop-search" className="block text-xs font-semibold text-surface-300">بحث بالكلمات المفتاحية</label>
               <div className="relative">
-                <Search className="absolute right-3 top-3 w-4 h-4 text-surface-550" />
+                <Search className="absolute right-3 top-3 w-4 h-4 text-surface-400" />
                 <input
                   id="shop-search"
                   type="text"
@@ -267,7 +267,7 @@ export default function FilterPage() {
             <div className="space-y-2">
               <label htmlFor="shop-category" className="block text-xs font-semibold text-surface-300">تصنيف الأقسام (الأقسام)</label>
               <div className="relative">
-                <Layers className="absolute right-3 top-3 w-4 h-4 text-surface-550" />
+                <Layers className="absolute right-3 top-3 w-4 h-4 text-surface-400" />
                 <select
                   id="shop-category"
                   value={selectedCategory}
@@ -281,7 +281,7 @@ export default function FilterPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute left-3 top-3 w-4 h-4 text-surface-500 pointer-events-none" />
+                <ChevronDown className="absolute left-3 top-3 w-4 h-4 text-surface-400 pointer-events-none" />
               </div>
             </div>
 
@@ -289,7 +289,7 @@ export default function FilterPage() {
             <div className="space-y-2">
               <label htmlFor="shop-car" className="block text-xs font-semibold text-surface-300">موديلات السيارات المتوافقة</label>
               <div className="relative">
-                <Car className="absolute right-3 top-3 w-4 h-4 text-surface-550" />
+                <Car className="absolute right-3 top-3 w-4 h-4 text-surface-400" />
                 <select
                   id="shop-car"
                   value={selectedCarModel}
@@ -303,7 +303,7 @@ export default function FilterPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute left-3 top-3 w-4 h-4 text-surface-500 pointer-events-none" />
+                <ChevronDown className="absolute left-3 top-3 w-4 h-4 text-surface-400 pointer-events-none" />
               </div>
             </div>
 
@@ -338,7 +338,7 @@ export default function FilterPage() {
               
               /* ──── EMPTY STATE ──── */
               <div className="glass-card py-20 px-6 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-16 h-16 rounded-full bg-surface-900 border border-white/5 flex items-center justify-center text-surface-600">
+                <div className="w-16 h-16 rounded-full bg-surface-900 border border-white/5 flex items-center justify-center text-surface-400">
                   <Grid className="w-8 h-8 opacity-40" />
                 </div>
                 <div className="space-y-1">
@@ -422,7 +422,7 @@ export default function FilterPage() {
                       {/* Pricing and Action CTAs */}
                       <div className="pt-3 border-t border-white/5 flex flex-col gap-2 mt-auto">
                         <div className="flex items-center justify-between">
-                          <span className="text-[9px] text-surface-500 font-bold">السعر المقدر</span>
+                          <span className="text-[9px] text-surface-400 font-bold">السعر</span>
                           <span className="text-xs md:text-sm font-extrabold text-accent-400">{formatCurrency(part.selling_price)}</span>
                         </div>
 
@@ -496,7 +496,7 @@ export default function FilterPage() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setCartOpen(false)} />
           
           <div className="absolute inset-y-0 left-0 max-w-full flex">
-            <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col animate-slide-left text-slate-800">
+            <div className="w-screen max-w-md scheme-light bg-white shadow-2xl flex flex-col animate-slide-left text-slate-800">
               {/* Header */}
               <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-surface-900 text-white">
                 <div className="flex items-center gap-2">

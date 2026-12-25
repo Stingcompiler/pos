@@ -158,7 +158,7 @@ export default function BankAccountsSection() {
         </div>
       ) : accounts.length === 0 ? (
         <div className="py-10 text-center">
-          <Landmark className="w-10 h-10 text-surface-600 mx-auto mb-3" aria-hidden="true" />
+          <Landmark className="w-10 h-10 text-surface-400 mx-auto mb-3" aria-hidden="true" />
           <p className="font-bold text-white">لا توجد حسابات بنكية بعد</p>
           <p className="text-xs text-surface-400 mt-1">أضف حساب المحل حتى يتمكن الكاشير من تسجيل التحويلات عليه.</p>
         </div>

@@ -221,7 +221,7 @@ export default function Customers() {
             placeholder="ابحث بالاسم، رقم الهاتف، الواتساب أو الموقع..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2.5 pr-10 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition placeholder-surface-500 h-11"
+            className="w-full px-4 py-2.5 pr-10 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition placeholder-surface-400 h-11"
           />
           <Search className="absolute right-3.5 top-3.5 w-4 h-4 text-surface-400" aria-hidden="true" />
         </div>
@@ -287,8 +287,8 @@ export default function Customers() {
           <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
         </div>
       ) : list.results.length === 0 ? (
-        <div className="flex flex-col items-center py-20 text-surface-500 max-w-md mx-auto text-center space-y-3">
-          <AlertCircle className="w-12 h-12 text-surface-600" aria-hidden="true" />
+        <div className="flex flex-col items-center py-20 text-surface-400 max-w-md mx-auto text-center space-y-3">
+          <AlertCircle className="w-12 h-12 text-surface-400" aria-hidden="true" />
           <p className="text-sm">
             {hasFilters
               ? filter === 'debtors' && !searchQuery.trim()
@@ -489,7 +489,7 @@ export default function Customers() {
 
             {privileged && (
               <div className="space-y-4 pt-3 border-t border-white/5">
-                <p className="text-[11px] text-surface-500">التسعير والبيع الآجل (للمدير والمشرف)</p>
+                <p className="text-[11px] text-surface-400">التسعير والبيع الآجل (للمدير والمشرف)</p>
                 <div>
                   <label htmlFor="customer-type" className="block text-xs font-semibold text-surface-300 mb-1">نوع العميل</label>
                   <select
@@ -520,7 +520,7 @@ export default function Customers() {
                       aria-describedby="customer-discount-hint"
                       dir="ltr"
                     />
-                    <p id="customer-discount-hint" className="mt-1 text-[10px] text-surface-500">فارغ = خصم نوعه الافتراضي</p>
+                    <p id="customer-discount-hint" className="mt-1 text-[10px] text-surface-400">فارغ = خصم نوعه الافتراضي</p>
                   </div>
                   <div>
                     <label htmlFor="customer-credit-limit" className="block text-xs font-semibold text-surface-300 mb-1">حد الائتمان</label>
@@ -536,7 +536,7 @@ export default function Customers() {
                       aria-describedby="customer-credit-hint"
                       dir="ltr"
                     />
-                    <p id="customer-credit-hint" className="mt-1 text-[10px] text-surface-500">0 = لا يُسمح بالبيع الآجل</p>
+                    <p id="customer-credit-hint" className="mt-1 text-[10px] text-surface-400">0 = لا يُسمح بالبيع الآجل</p>
                   </div>
                 </div>
               </div>

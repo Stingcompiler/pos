@@ -139,8 +139,8 @@ export default function NotificationBadge() {
           {/* Notifications List */}
           <div className="max-h-[360px] overflow-y-auto divide-y divide-white/5 scrollbar-thin">
             {notifications.length === 0 ? (
-              <div className="p-8 text-center text-surface-550 space-y-2">
-                <Inbox className="w-8 h-8 mx-auto text-surface-600 opacity-60" />
+              <div className="p-8 text-center text-surface-400 space-y-2">
+                <Inbox className="w-8 h-8 mx-auto text-surface-400 opacity-60" />
                 <p className="text-xs">لا توجد إشعارات حالياً</p>
               </div>
             ) : (
@@ -171,7 +171,7 @@ export default function NotificationBadge() {
                       {notif.message}
                     </p>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-surface-500">
+                      <span className="text-[10px] text-surface-400">
                         {new Date(notif.created_at).toLocaleString(DATE_LOCALE, {
                           hour: '2-digit',
                           minute: '2-digit',

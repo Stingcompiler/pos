@@ -35,7 +35,7 @@ export default function RecentCloses({ closes, status, error, onRetry, onSelect,
                 >
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-white tabular-nums">{formatShortDay(close.date)}</span>
-                    <span className="block text-[11px] text-surface-500 truncate">
+                    <span className="block text-[11px] text-surface-400 truncate">
                       معدود {formatCurrency(close.counted_cash)} · {close.closed_by_name}
                     </span>
                   </span>

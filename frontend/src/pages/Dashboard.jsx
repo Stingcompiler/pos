@@ -172,7 +172,7 @@ export default function Dashboard() {
         )}
       </section>
 
-      <p className="text-xs text-surface-500 text-center nums">
+      <p className="text-xs text-surface-400 text-center nums">
         {formatCount(stats.total_invoices)} فاتورة · {formatCount(stats.total_parts)} قطعة · إجمالي الإيرادات {formatCurrency(stats.total_revenue)} ج.س
       </p>
     </div>

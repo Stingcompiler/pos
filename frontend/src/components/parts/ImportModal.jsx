@@ -97,7 +97,7 @@ export default function ImportModal({ onClose, onImported }) {
   const canApply = Boolean(preview) && !result && errors.length === 0 && rowsToApply > 0;
 
   return (
-    <PartsModal title="استيراد قطع الغيار من Excel" onClose={onClose} maxWidth="max-w-3xl" busy={busy === 'apply'}>
+    <PartsModal title="استيراد قطع الغيار من Excel" onClose={onClose} maxWidth="max-w-3xl" busy={busy === 'apply'} guard={!result}>
       <div className="space-y-4">
         <div className={INFO_BOX}>
           <p className="font-semibold mb-1">كيف يعمل الاستيراد؟</p>
@@ -201,7 +201,7 @@ export default function ImportModal({ onClose, onImported }) {
                   </table>
                 </div>
                 {errors.length > MAX_ERRORS_SHOWN && (
-                  <p className="mt-1 text-[11px] text-surface-500">
+                  <p className="mt-1 text-[11px] text-surface-400">
                     يُعرض أول {MAX_ERRORS_SHOWN} صف من {errors.length} صفاً بها أخطاء.
                   </p>
                 )}
@@ -234,7 +234,7 @@ export default function ImportModal({ onClose, onImported }) {
                       <tr key={`${item.action}-${item.row}`} className="border-b border-white/3">
                         <td className="px-3 py-1.5 font-mono text-surface-400">{item.row}</td>
                         <td className="px-3 py-1.5 text-surface-200">
-                          {item.name} <span className="font-mono text-surface-500" dir="ltr">{item.part_number}</span>
+                          {item.name} <span className="font-mono text-surface-400" dir="ltr">{item.part_number}</span>
                         </td>
                         <td className="px-3 py-1.5">
                           <span className={item.action === 'create' ? 'text-success-400' : 'text-primary-300'}>
@@ -283,7 +283,7 @@ export default function ImportModal({ onClose, onImported }) {
           )}
         </div>
         {!preview && !result && (
-          <p className="text-[11px] text-surface-500 flex items-center gap-1.5">
+          <p className="text-[11px] text-surface-400 flex items-center gap-1.5">
             <FileSpreadsheet className="w-3.5 h-3.5" />
             اختر الملف ثم «معاينة» لرؤية ما سيُنشأ ويُحدَّث قبل الحفظ.
           </p>

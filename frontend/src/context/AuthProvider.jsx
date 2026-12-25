@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import { AuthContext } from './authContext';
+import { clearPosDraft } from '../utils/posDraft';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -34,6 +35,8 @@ export function AuthProvider({ children }) {
     } catch {
       // نتجاهل الخطأ: الخروج محلياً يجب أن ينجح حتى لو فشل نداء الخادم.
     }
+    // جهاز مشترك: لا تبقى سلة ولا بيانات عميل لمن يدخل بعده.
+    clearPosDraft();
     setUser(null);
   };
 

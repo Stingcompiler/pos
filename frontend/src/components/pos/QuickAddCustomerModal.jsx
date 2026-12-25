@@ -1,11 +1,12 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, Loader2, UserPlus, X } from 'lucide-react';
+import { AlertCircle, Loader2, UserPlus } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
+import ModalShell from '../sales/ModalShell';
 
 const fieldClass = 'w-full px-3 py-2 rounded-xl bg-surface-800 border border-white/10 text-white text-sm '
-  + 'focus:border-primary-500 h-10 placeholder-surface-500';
+  + 'focus:border-primary-500 h-10 placeholder-surface-400';
 
 /**
  * إضافة عميل سريعة من نقطة البيع (متاحة للموظف أيضاً). النوع والخصم وحد
@@ -19,15 +20,6 @@ export default function QuickAddCustomerModal({ initialText = '', onClose, onCre
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const looksLikePhone = /^[\d+\s-]+$/.test(initialText.trim());
-
-  // Escape يغلق النافذة كما يتوقع المستخدم.
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -60,76 +52,54 @@ export default function QuickAddCustomerModal({ initialText = '', onClose, onCre
 
   // يُرسم في body: داخل لوحة السلة يحبسه سياق التراكب فتظهر القائمة الجانبية فوقه.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-sm animate-fade-in">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${ids}-title`}
-        className="w-full max-w-md max-h-full overflow-y-auto bg-surface-900 border border-white/10 rounded-2xl p-6 shadow-xl space-y-4"
-      >
-        <div className="flex items-center justify-between border-b border-white/5 pb-3">
-          <h3 id={`${ids}-title`} className="text-lg font-bold text-white flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-primary-400" />
-            إضافة عميل جديد
-          </h3>
+    <ModalShell title="إضافة عميل جديد" icon={UserPlus} onClose={onClose} busy={saving} maxWidth="max-w-md">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {fields.map((field, index) => (
+          <div key={field.name}>
+            <label htmlFor={`${ids}-${field.name}`} className="block text-xs font-semibold text-surface-300 mb-1">
+              {field.label}
+            </label>
+            <input
+              id={`${ids}-${field.name}`}
+              name={field.name}
+              type={field.type || 'text'}
+              required={field.required}
+              dir={field.dir}
+              inputMode={field.inputMode}
+              defaultValue={field.defaultValue}
+              placeholder={field.placeholder}
+              autoFocus={index === 0}
+              className={fieldClass}
+            />
+          </div>
+        ))}
+
+        {error && (
+          <div role="alert" className="p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="flex gap-3 pt-2 border-t border-white/5 justify-end">
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
-            className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-surface-300 text-sm font-semibold transition"
           >
-            <X className="w-5 h-5" />
+            إلغاء
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2 rounded-xl gradient-primary hover:opacity-95 text-white text-sm font-semibold transition shadow-lg shadow-primary-600/20 disabled:opacity-50 flex items-center gap-2"
+          >
+            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+            حفظ العميل
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {fields.map((field, index) => (
-            <div key={field.name}>
-              <label htmlFor={`${ids}-${field.name}`} className="block text-xs font-semibold text-surface-300 mb-1">
-                {field.label}
-              </label>
-              <input
-                id={`${ids}-${field.name}`}
-                name={field.name}
-                type={field.type || 'text'}
-                required={field.required}
-                dir={field.dir}
-                inputMode={field.inputMode}
-                defaultValue={field.defaultValue}
-                placeholder={field.placeholder}
-                autoFocus={index === 0}
-                className={fieldClass}
-              />
-            </div>
-          ))}
-
-          {error && (
-            <div role="alert" className="p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="flex gap-3 pt-2 border-t border-white/5 justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-surface-300 text-sm font-semibold transition"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2 rounded-xl gradient-primary hover:opacity-95 text-white text-sm font-semibold transition shadow-lg shadow-primary-600/20 disabled:opacity-50 flex items-center gap-2"
-            >
-              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              حفظ العميل
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>,
+      </form>
+    </ModalShell>,
     document.body,
   );
 }

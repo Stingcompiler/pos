@@ -102,7 +102,7 @@ export default function CollectPaymentModal({ customer, onClose, onSuccess }) {
             className={inputClass}
             dir="ltr"
           />
-          <p className="mt-1 text-[11px] text-surface-500">الحد الأقصى: {formatCurrency(customer.balance)}</p>
+          <p className="mt-1 text-[11px] text-surface-400">الحد الأقصى: {formatCurrency(customer.balance)}</p>
         </div>
 
         {method === 'bank' && (
