@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/useAuth';
 import { apiErrorMessage, fetchAllPages } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import {
   BASE_CURRENCY,
   buildSupplyDealPayload,
@@ -24,6 +24,7 @@ import ModalShell from '../components/sales/ModalShell';
 import PaySupplierModal from '../components/suppliers/PaySupplierModal';
 import SupplierAccount from '../components/suppliers/SupplierAccount';
 import Form, { FieldError } from '../components/Form';
+import { formatNumber } from '../utils/numbers';
 
 const PRIVILEGED_ROLES = ['manager', 'supervisor'];
 
@@ -539,7 +540,7 @@ export default function SingleSupplier() {
           className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition ${activeTab === 'inventory' ? 'border-primary-500 text-primary-400 bg-primary-500/2' : 'border-transparent text-surface-400 hover:text-white'}`}
         >
           <Package className="w-4 h-4" aria-hidden="true" />
-          <span>المنتجات الموردة ({supplier.supplied_parts?.length || 0})</span>
+          <span>المنتجات الموردة ({formatNumber(supplier.supplied_parts?.length || 0)})</span>
         </button>
         <button
           role="tab"
@@ -548,7 +549,7 @@ export default function SingleSupplier() {
           className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition ${activeTab === 'deals' ? 'border-primary-500 text-primary-400 bg-primary-500/2' : 'border-transparent text-surface-400 hover:text-white'}`}
         >
           <Clock className="w-4 h-4" aria-hidden="true" />
-          <span>سجل التعاملات والتوريد ({deals.length})</span>
+          <span>سجل التعاملات والتوريد ({formatNumber(deals.length)})</span>
         </button>
         {isPrivileged && (
           <button
@@ -558,7 +559,7 @@ export default function SingleSupplier() {
             className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition ${activeTab === 'account' ? 'border-primary-500 text-primary-400 bg-primary-500/2' : 'border-transparent text-surface-400 hover:text-white'}`}
           >
             <ScrollText className="w-4 h-4" aria-hidden="true" />
-            <span>المستحق له: <span className="tabular-nums">{formatCurrency(supplier.balance)}</span></span>
+            <span>المستحق له: <span className="tabular-nums">{formatCurrencyCompact(supplier.balance)}</span></span>
           </button>
         )}
       </div>
@@ -603,7 +604,7 @@ export default function SingleSupplier() {
                       {'purchase_price' in part ? (
                         <>
                           <span className="text-surface-400 text-[10px] block">متوسط التكلفة</span>
-                          <span className="text-white font-mono font-bold text-sm">{formatCurrency(part.purchase_price)} ج.س</span>
+                          <span className="text-white font-mono font-bold text-sm">{formatCurrencyCompact(part.purchase_price)} ج.س</span>
                           {part.cost_currency && part.foreign_cost != null && (
                             <span className="block text-[10px] text-surface-400 font-mono">
                               آخر شراء: {formatRate(part.foreign_cost)} {part.cost_currency}
@@ -613,7 +614,7 @@ export default function SingleSupplier() {
                       ) : (
                         <>
                           <span className="text-surface-400 text-[10px] block">سعر البيع</span>
-                          <span className="text-white font-mono font-bold text-sm">{formatCurrency(part.selling_price)} ج.س</span>
+                          <span className="text-white font-mono font-bold text-sm">{formatCurrencyCompact(part.selling_price)} ج.س</span>
                         </>
                       )}
                     </div>
@@ -621,7 +622,7 @@ export default function SingleSupplier() {
                     <div className="text-left space-y-0.5">
                       <span className="text-surface-400 text-[10px] block">الكمية المتوفرة</span>
                       <span className={`font-mono font-bold text-sm ${part.is_low_stock ? 'text-danger-400' : 'text-success-400'}`}>
-                        {part.stock_quantity} قطعة
+                        {formatNumber(part.stock_quantity)} قطعة
                       </span>
                     </div>
                   </div>
@@ -664,7 +665,7 @@ export default function SingleSupplier() {
                         {deal.date_received ? dealDateFormat.format(new Date(deal.date_received)) : '—'}
                       </td>
                       <td className="p-4 font-bold text-white">{deal.spare_part_name}</td>
-                      <td className="p-4 text-center font-mono font-bold text-white">{deal.quantity_added}</td>
+                      <td className="p-4 text-center font-mono font-bold text-white">{formatNumber(deal.quantity_added)}</td>
                       <td className="p-4 text-center">
                         {deal.currency ? (
                           <span className="font-mono bg-primary-600/10 text-primary-300 px-2 py-0.5 rounded-full" title={currencyName(deal.currency)}>
@@ -676,7 +677,7 @@ export default function SingleSupplier() {
                       </td>
                       {dealsHaveCosts && (
                         <td className="p-4 text-left font-mono whitespace-nowrap">
-                          {formatCurrency(deal.purchase_price)}
+                          {formatCurrencyCompact(deal.purchase_price)}
                           {deal.currency && deal.foreign_unit_cost != null && (
                             <span className="block text-[10px] text-surface-400 mt-0.5" dir="ltr">
                               {formatRate(deal.foreign_unit_cost)} {deal.currency} × {formatRate(deal.exchange_rate)}
@@ -686,7 +687,7 @@ export default function SingleSupplier() {
                       )}
                       {dealsHaveCosts && (
                         <td className="p-4 text-left font-mono font-bold text-primary-400 whitespace-nowrap">
-                          {formatCurrency(deal.total_cost)}
+                          {formatCurrencyCompact(deal.total_cost)}
                         </td>
                       )}
                       <td className="p-4 text-center whitespace-nowrap">
@@ -726,7 +727,7 @@ export default function SingleSupplier() {
                       <td colSpan={dealColumns} className="p-4 text-xs">
                         إجمالي قيمة التوريدات المسجّلة:{' '}
                         <strong className="text-primary-400 font-mono">
-                          {formatCurrency(deals.reduce((sum, deal) => sum + (parseAmount(deal.total_cost) || 0), 0))} ج.س
+                          {formatCurrencyCompact(deals.reduce((sum, deal) => sum + (parseAmount(deal.total_cost) || 0), 0))} ج.س
                         </strong>
                       </td>
                     </tr>
@@ -744,7 +745,7 @@ export default function SingleSupplier() {
           onClose={closePay}
           onSuccess={(payment) => {
             setActiveTab('account');
-            handleAccountChange(`سُجّل سداد ${formatCurrency(payment.amount)} للمورد.`);
+            handleAccountChange(`سُجّل سداد ${formatCurrencyCompact(payment.amount)} للمورد.`);
           }}
         />
       )}
@@ -926,11 +927,11 @@ export default function SingleSupplier() {
                     className={`${INPUT_CLASS} py-2.5 mt-2`}
                   >
                     <option value="" className="bg-surface-950 text-surface-400">
-                      -- اختر من كتالوج قطع الغيار ({filteredParts.length}) --
+                      -- اختر من كتالوج قطع الغيار ({formatNumber(filteredParts.length)}) --
                     </option>
                     {filteredParts.map(p => (
                       <option key={p.id} value={p.id} className="bg-surface-950 text-white">
-                        {p.name} (رقم: {p.part_number}) - المتوفر حالياً: {p.stock_quantity}
+                        {p.name} (رقم: {p.part_number}) - المتوفر حالياً: {formatNumber(p.stock_quantity)}
                       </option>
                     ))}
                   </select>
@@ -1044,7 +1045,7 @@ export default function SingleSupplier() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-surface-400">تكلفة الوحدة بالجنيه:</span>
                   <strong className="text-white font-mono">
-                    {unitCostSdg !== null ? `${formatCurrency(unitCostSdg)} ج.س` : '—'}
+                    {unitCostSdg !== null ? `${formatCurrencyCompact(unitCostSdg)} ج.س` : '—'}
                   </strong>
                 </div>
               </div>
@@ -1138,7 +1139,7 @@ export default function SingleSupplier() {
               <div className="p-3.5 bg-primary-500/5 border border-primary-500/15 rounded-xl flex items-center justify-between text-xs">
                 <span className="text-surface-400 font-bold">المجموع الإجمالي للصفقة:</span>
                 <strong className="text-primary-400 font-mono text-sm">
-                  {formatCurrency(dealTotal)} ج.س
+                  {formatCurrencyCompact(dealTotal)} ج.س
                 </strong>
               </div>
             )}
@@ -1177,7 +1178,7 @@ export default function SingleSupplier() {
         <ModalShell title={`إلغاء التوريد #${dealToReverse.id}`} icon={Undo2} onClose={() => setDealToReverse(null)} busy={reversing} maxWidth="max-w-md">
           <div className="space-y-3 text-sm text-surface-300 leading-relaxed">
             <p>
-              سيُخصم <strong className="text-white font-mono">{dealToReverse.quantity_added}</strong> من مخزون
+              سيُخصم <strong className="text-white font-mono">{formatNumber(dealToReverse.quantity_added)}</strong> من مخزون
               «<strong className="text-white">{dealToReverse.spare_part_name}</strong>»، ويعود متوسط تكلفتها كما كان
               قبل هذا التوريد، ويُحذف سجلّه (تبقى حركة الإلغاء في سجل حركات المخزون).
             </p>

@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { HandCoins, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import BankTransferFields from '../sales/BankTransferFields';
 import ModalShell from '../sales/ModalShell';
 import { EMPTY_BANK, centsToAmount, toCents } from '../sales/salesUtils';
@@ -49,7 +49,7 @@ export default function PaySupplierModal({ supplier, onClose, onSuccess }) {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <p className="flex items-center justify-between text-sm">
           <span className="text-surface-300">المستحق للمورد</span>
-          <span className="font-bold text-white tabular-nums">{formatCurrency(supplier.balance)}</span>
+          <span className="font-bold text-white tabular-nums">{formatCurrencyCompact(supplier.balance)}</span>
         </p>
 
         <fieldset>

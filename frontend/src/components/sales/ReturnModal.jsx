@@ -2,13 +2,14 @@ import { useId, useState } from 'react';
 import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import ModalShell from './ModalShell';
 import BankTransferFields from './BankTransferFields';
 import {
   EMPTY_BANK, REFUND_METHOD_LABELS, buildReturnPayload, centsToAmount, clampQuantity, defaultRefundMethod,
   refundableCents, returnTotalCents, returnableQuantity, selectedReturnItems, validateReturn,
 } from './salesUtils';
+import { formatNumber } from '../../utils/numbers';
 
 const qtyInputClass =
   'w-20 px-2 py-1.5 rounded-lg bg-surface-800 border border-white/10 text-white text-sm text-center focus:border-primary-500 disabled:opacity-40';
@@ -97,11 +98,11 @@ export default function ReturnModal({ invoice, onClose, onSuccess }) {
                     <td className="py-2 text-white">
                       <label htmlFor={inputId} className="cursor-pointer">{item.spare_part_name}</label>
                     </td>
-                    <td className="py-2 text-center text-surface-300">{item.quantity}</td>
+                    <td className="py-2 text-center text-surface-300">{formatNumber(item.quantity)}</td>
                     <td className={`py-2 text-center ${max === 0 ? 'text-surface-400' : 'text-surface-200'}`}>
                       {max === 0 ? 'أُرجع بالكامل' : max}
                     </td>
-                    <td className="py-2 text-left text-surface-300">{formatCurrency(item.unit_price)}</td>
+                    <td className="py-2 text-left text-surface-300">{formatCurrencyCompact(item.unit_price)}</td>
                     <td className="py-2 text-center">
                       <input
                         id={inputId}
@@ -154,7 +155,7 @@ export default function ReturnModal({ invoice, onClose, onSuccess }) {
             </p>
           ) : (
             <p className="text-[11px] text-surface-400">
-              الحد الأقصى للردّ نقداً أو تحويلاً من هذه الفاتورة: {formatCurrency(centsToAmount(refundable))}
+              الحد الأقصى للردّ نقداً أو تحويلاً من هذه الفاتورة: {formatCurrencyCompact(centsToAmount(refundable))}
             </p>
           )}
         </fieldset>
@@ -182,7 +183,7 @@ export default function ReturnModal({ invoice, onClose, onSuccess }) {
 
         <div className="flex items-center justify-between p-3 rounded-xl bg-surface-950/60 border border-white/5" aria-live="polite">
           <span className="text-sm text-surface-300">إجمالي المرتجع</span>
-          <span className="text-lg font-bold text-danger-400">{formatCurrency(centsToAmount(totalCents))}</span>
+          <span className="text-lg font-bold text-danger-400">{formatCurrencyCompact(centsToAmount(totalCents))}</span>
         </div>
 
         {exceedsPaid && (

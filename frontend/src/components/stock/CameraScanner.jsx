@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CameraOff, Loader2, ScanLine, X } from 'lucide-react';
-import { BARCODE_FORMATS, cameraErrorMessage } from './scanTools';
+import { BARCODE_FORMATS, cameraErrorMessage } from '../../utils/scanTools';
 
 // نفس الرمز أمام الكاميرا يُقرأ عشرات المرات في الثانية؛ لا يُحتسب ثانيةً إلا
 // بعد غيابه عن الإطار هذه المدة.

@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Loader2, ReceiptText } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import ModalShell from '../sales/ModalShell';
 import BankTransferFields from '../sales/BankTransferFields';
 import { EMPTY_BANK, bankFieldsError, buildOrderSalePayload } from '../sales/salesUtils';
@@ -52,7 +52,7 @@ export default function SellOrderModal({ order, onClose, onSuccess }) {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="flex items-center justify-between p-3 rounded-xl bg-primary-600/10 border border-primary-500/20">
           <span className="text-xs text-surface-300">{order.customer_name} — {order.phone_number}</span>
-          <span className="text-base font-bold text-accent-400">{formatCurrency(order.total_amount)}</span>
+          <span className="text-base font-bold text-accent-400">{formatCurrencyCompact(order.total_amount)}</span>
         </div>
         <p className="text-[11px] text-surface-400">
           تُنشأ فاتورة بأسعار الطلب. {order.status === 'confirmed'

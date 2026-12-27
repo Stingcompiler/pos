@@ -8,7 +8,7 @@ import { ErrorState } from '../components/cash/PageStates';
 import Pagination from '../components/sales/Pagination';
 import usePagedList from '../hooks/usePagedList';
 import useMediaQuery from '../hooks/useMediaQuery';
-import { formatPrice } from '../utils/currency';
+import { formatPriceCompact } from '../utils/currency';
 import ScrollTable from '../components/ScrollTable';
 import { STICKY_END } from '../components/tableStyles';
 import StatCard from '../components/cash/StatCard';
@@ -135,7 +135,7 @@ export default function Orders() {
         <StatCard icon={Clock} label="طلبات قيد الانتظار" value={countOf('pending')} tone="warning" />
         <StatCard icon={CheckCircle} label="مؤكدة بانتظار البيع" value={countOf('confirmed')} tone="success" />
         <StatCard icon={XCircle} label="طلبات ملغاة" value={countOf('cancelled')} tone="danger" />
-        <StatCard icon={DollarSign} label="مبيعات الطلبات (بفواتير)" value={summary ? formatPrice(summary.completed_total) : '—'} />
+        <StatCard icon={DollarSign} label="مبيعات الطلبات (بفواتير)" value={summary ? formatPriceCompact(summary.completed_total) : '—'} />
       </div>
 
       {/* Main Table card */}
@@ -185,7 +185,7 @@ export default function Orders() {
                     <span className="font-mono" dir="ltr">{order.phone_number}</span>
                     {order.location && ` · ${order.location}`}
                   </p>
-                  <p className="font-bold text-accent-400 whitespace-nowrap">{formatPrice(order.total_amount)}</p>
+                  <p className="font-bold text-accent-400 whitespace-nowrap">{formatPriceCompact(order.total_amount)}</p>
                 </div>
                 <OrderActions {...actionProps(order)} touch />
                 {expandedId === order.id && <OrderDetails id={detailsId(order.id)} order={order} />}
@@ -218,7 +218,7 @@ export default function Orders() {
                         <span className="block font-mono text-xs text-surface-300 text-right" dir="ltr">{order.phone_number}</span>
                       </td>
                       <td className="p-4 text-xs text-surface-300">{order.location || 'غير محدد'}</td>
-                      <td className="p-4 font-bold text-accent-400 whitespace-nowrap">{formatPrice(order.total_amount)}</td>
+                      <td className="p-4 font-bold text-accent-400 whitespace-nowrap">{formatPriceCompact(order.total_amount)}</td>
                       <td className="p-4"><OrderStatusBadge status={order.status} /></td>
                       <td className={`p-4 ${STICKY_END}`}><OrderActions {...actionProps(order)} /></td>
                     </tr>

@@ -9,7 +9,7 @@ import {
 import { useAuth } from '../context/useAuth';
 import useReceiptSettings from '../hooks/useReceiptSettings';
 import { apiErrorMessage } from '../utils/api';
-import { formatCurrency, formatCurrencyCompact } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import PrintArea from '../components/PrintArea';
 import Pagination from '../components/sales/Pagination';
 import PaymentMethodBadge from '../components/sales/PaymentMethodBadge';
@@ -18,6 +18,7 @@ import InvoicePrint from '../components/sales/InvoicePrint';
 import ReturnModal from '../components/sales/ReturnModal';
 import CollectPaymentModal from '../components/sales/CollectPaymentModal';
 import StatementDocument from '../components/sales/StatementDocument';
+import { formatNumber } from '../utils/numbers';
 import useInvoiceDetails from '../components/sales/useInvoiceDetails';
 import { whatsAppLink } from '../utils/phone';
 import {
@@ -149,14 +150,14 @@ export default function CustomerDetail() {
   const handleReturnSuccess = async (saleReturn) => {
     const invoiceId = returnInvoice.id;
     setReturnInvoice(null);
-    setNotice(`تم تسجيل المرتجع #${saleReturn.id} من فاتورة #${invoiceId} بقيمة ${formatCurrency(saleReturn.total_amount)}.`);
+    setNotice(`تم تسجيل المرتجع #${saleReturn.id} من فاتورة #${invoiceId} بقيمة ${formatCurrencyCompact(saleReturn.total_amount)}.`);
     // الخصم من الحساب يغيّر رصيد العميل وكشفه.
     await Promise.all([loadDetail(invoiceId), loadStatement()]);
   };
 
   const handleCollectSuccess = (payment) => {
     setShowCollect(false);
-    setNotice(`تم تسجيل دفعة ${payment.method_display || ''} بقيمة ${formatCurrency(payment.amount)}.`);
+    setNotice(`تم تسجيل دفعة ${payment.method_display || ''} بقيمة ${formatCurrencyCompact(payment.amount)}.`);
     loadStatement();
   };
 
@@ -411,12 +412,12 @@ export default function CustomerDetail() {
                             {entry.reference}
                           </td>
                           <td className="py-2.5 px-2 text-left text-danger-400">
-                            {toCents(entry.debit) > 0 ? formatCurrency(entry.debit) : ''}
+                            {toCents(entry.debit) > 0 ? formatCurrencyCompact(entry.debit) : ''}
                           </td>
                           <td className="py-2.5 px-2 text-left text-success-400">
-                            {toCents(entry.credit) > 0 ? formatCurrency(entry.credit) : ''}
+                            {toCents(entry.credit) > 0 ? formatCurrencyCompact(entry.credit) : ''}
                           </td>
-                          <td className="py-2.5 px-4 text-left font-semibold text-white">{formatCurrency(entry.balance)}</td>
+                          <td className="py-2.5 px-4 text-left font-semibold text-white">{formatCurrencyCompact(entry.balance)}</td>
                         </tr>
                       );
                     })}
@@ -430,7 +431,7 @@ export default function CustomerDetail() {
                 الرصيد الحالي
               </span>
               <span className={`font-bold ${balanceCents > 0 ? 'text-danger-400' : 'text-success-400'}`}>
-                {formatCurrency(customer.balance)}
+                {formatCurrencyCompact(customer.balance)}
               </span>
             </div>
           </section>
@@ -441,7 +442,7 @@ export default function CustomerDetail() {
               <h3 id="invoices-title" className="text-sm font-semibold text-white flex items-center gap-2">
                 <Receipt className="w-4 h-4 text-primary-400" aria-hidden="true" />
                 سجل الفواتير والمشتريات
-                {invoices.loaded && <span className="text-xs text-surface-400 font-normal">({invoices.count})</span>}
+                {invoices.loaded && <span className="text-xs text-surface-400 font-normal">({formatNumber(invoices.count)})</span>}
               </h3>
               {invoices.loading && invoices.loaded && (
                 <Loader2 className="w-4 h-4 text-primary-400 animate-spin" aria-label="جارٍ التحديث" />
@@ -496,7 +497,7 @@ export default function CustomerDetail() {
                           </div>
 
                           <div className="flex items-center gap-4 shrink-0">
-                            <span className="text-base font-bold text-accent-400">{formatCurrency(inv.total_amount)}</span>
+                            <span className="text-base font-bold text-accent-400">{formatCurrencyCompact(inv.total_amount)}</span>
                             {expanded
                               ? <ChevronUp className="w-5 h-5 text-surface-400" aria-hidden="true" />
                               : <ChevronDown className="w-5 h-5 text-surface-400" aria-hidden="true" />}

@@ -14,7 +14,7 @@ import CameraScanner from './CameraScanner';
 import CountLinesTable from './CountLinesTable';
 import CountStatusBadge from './CountStatusBadge';
 import PartPicker from './PartPicker';
-import { isCameraScanSupported, playScanFeedback } from './scanTools';
+import { isCameraScanSupported, playScanFeedback } from '../../utils/scanTools';
 import { countSummary, normalizeScanCode, sortByShelf, upsertLine } from './stockMath';
 
 const FLASH_MS = 650;

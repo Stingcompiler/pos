@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Landmark } from 'lucide-react';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { EmptyState } from './PageStates';
+import { formatNumber } from '../../utils/numbers';
 
 /**
  * حركة كل حساب بنكي في اليوم. التحويل غير المطابق لم يُراجع بكشف الحساب بعد،
@@ -40,16 +41,16 @@ export default function BanksTable({ banks, date }) {
               {banks.map((row) => (
                 <tr key={row.bank}>
                   <th scope="row" className="p-3 font-semibold text-white">{row.bank}</th>
-                  <td className="p-3 tabular-nums text-success-400">{formatCurrency(row.in)}</td>
-                  <td className="p-3 tabular-nums text-danger-400">{formatCurrency(row.out)}</td>
-                  <td className="p-3 text-center tabular-nums">{row.count}</td>
+                  <td className="p-3 tabular-nums text-success-400">{formatCurrencyCompact(row.in)}</td>
+                  <td className="p-3 tabular-nums text-danger-400">{formatCurrencyCompact(row.out)}</td>
+                  <td className="p-3 text-center tabular-nums">{formatNumber(row.count)}</td>
                   <td className="p-3">
                     {row.unverified > 0 ? (
                       <Link
                         to={transfersLink}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-warning-500/10 text-warning-400 border border-warning-500/20 hover:bg-warning-500/20"
                       >
-                        {row.unverified} غير مطابق — راجِعها
+                        {formatNumber(row.unverified)} غير مطابق — راجِعها
                       </Link>
                     ) : row.count > 0 ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-success-400">

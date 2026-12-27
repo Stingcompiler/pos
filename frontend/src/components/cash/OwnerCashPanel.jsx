@@ -3,7 +3,7 @@ import { HandCoins, Loader2, Trash2 } from 'lucide-react';
 import api from '../../api/axios';
 import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage, fetchAllPages } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { OWNER_KINDS } from './cashMath';
 import OwnerMovementModal from './OwnerMovementModal';
 import { EmptyState, ErrorState, InlineAlert, LoadingState } from './PageStates';
@@ -59,7 +59,7 @@ export default function OwnerCashPanel({ date, version, closed, canDelete, onCha
   const handleDelete = async (row) => {
     const confirmed = await confirmAction({
       title: `حذف «${row.kind_display}»؟`,
-      message: `المبلغ ${formatCurrency(row.amount)}. لا يمكن التراجع عن الحذف.`,
+      message: `المبلغ ${formatCurrencyCompact(row.amount)}. لا يمكن التراجع عن الحذف.`,
       confirmLabel: 'حذف الحركة',
     });
     if (!confirmed) return;
@@ -119,7 +119,7 @@ export default function OwnerCashPanel({ date, version, closed, canDelete, onCha
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="p-3 font-semibold text-white">{row.kind_display}</td>
-                  <td className="p-3 tabular-nums font-semibold">{formatCurrency(row.amount)}</td>
+                  <td className="p-3 tabular-nums font-semibold">{formatCurrencyCompact(row.amount)}</td>
                   <td className="p-3 text-xs text-surface-300">
                     {row.method === 'bank' ? row.bank_account_name || 'حساب بنكي' : 'نقدي'}
                   </td>
@@ -131,7 +131,7 @@ export default function OwnerCashPanel({ date, version, closed, canDelete, onCha
                         type="button"
                         onClick={() => handleDelete(row)}
                         disabled={deletingId === row.id}
-                        aria-label={`حذف ${row.kind_display} بمبلغ ${formatCurrency(row.amount)}`}
+                        aria-label={`حذف ${row.kind_display} بمبلغ ${formatCurrencyCompact(row.amount)}`}
                         title="حذف"
                         className="p-1.5 rounded-lg bg-danger-600/10 hover:bg-danger-600/20 text-danger-400 transition disabled:opacity-50 cursor-pointer"
                       >

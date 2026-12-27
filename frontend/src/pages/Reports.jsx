@@ -429,8 +429,8 @@ export default function Reports() {
             </div>
             {(o.owner_withdrawals > 0 || o.owner_deposits > 0) && (
               <p className="text-xs text-surface-400">
-                في الفترة نفسها سحب المالك <strong className="text-surface-200 tabular-nums">{formatCurrency(o.owner_withdrawals)}</strong>
-                {' '}وأودع <strong className="text-surface-200 tabular-nums">{formatCurrency(o.owner_deposits)}</strong>، ولا يدخلان في الربح.
+                في الفترة نفسها سحب المالك <strong className="text-surface-200 tabular-nums">{formatCurrencyCompact(o.owner_withdrawals)}</strong>
+                {' '}وأودع <strong className="text-surface-200 tabular-nums">{formatCurrencyCompact(o.owner_deposits)}</strong>، ولا يدخلان في الربح.
               </p>
             )}
           </section>
@@ -467,12 +467,12 @@ export default function Reports() {
                       <tr key={item.period || i} className="hover:bg-white/2 transition-colors">
                         <td className="p-4 text-white font-medium whitespace-nowrap">{formatBucket(period, item.period)}</td>
                         <td className="p-4 text-center text-surface-300">{fmtNum(item.orders)}</td>
-                        <td className="p-4 text-left text-success-400">{formatCurrency(item.cash_revenue)}</td>
-                        <td className="p-4 text-left text-primary-300">{formatCurrency(item.bank_revenue)}</td>
+                        <td className="p-4 text-left text-success-400">{formatCurrencyCompact(item.cash_revenue)}</td>
+                        <td className="p-4 text-left text-primary-300">{formatCurrencyCompact(item.bank_revenue)}</td>
                         <td className={`p-4 text-left ${Number(item.returns) > 0 ? 'text-danger-400' : 'text-surface-400'}`}>
-                          {formatCurrency(item.returns)}
+                          {formatCurrencyCompact(item.returns)}
                         </td>
-                        <td className="p-4 text-left text-accent-400 font-bold">{formatCurrency(item.revenue)}</td>
+                        <td className="p-4 text-left text-accent-400 font-bold">{formatCurrencyCompact(item.revenue)}</td>
                       </tr>
                     ))
                   )}
@@ -511,9 +511,9 @@ export default function Reports() {
                         <td className="p-4 text-surface-400">{fmtNum(i + 1)}</td>
                         <td className="p-4 text-white font-medium">{product.name}</td>
                         <td className="p-4 text-center text-surface-300">{fmtNum(product.quantity_sold)}</td>
-                        <td className="p-4 text-left text-accent-400">{formatCurrency(product.revenue)}</td>
+                        <td className="p-4 text-left text-accent-400">{formatCurrencyCompact(product.revenue)}</td>
                         <td className={`p-4 text-left ${Number(product.profit) < 0 ? 'text-danger-400' : 'text-success-400'}`}>
-                          {formatCurrency(product.profit)}
+                          {formatCurrencyCompact(product.profit)}
                         </td>
                       </tr>
                     ))

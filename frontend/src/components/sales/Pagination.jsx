@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { pageInfo } from './salesUtils';
+import { formatNumber } from '../../utils/numbers';
 
 /**
  * أزرار التنقل بين صفحات قائمة مقسّمة من الخادم مع "عرض 21–40 من 95".
@@ -16,7 +17,7 @@ export default function Pagination({ page, pageSize, count, onPageChange, disabl
   return (
     <nav aria-label="التنقل بين الصفحات" className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
       <p className="text-xs text-surface-400" aria-live="polite">
-        عرض {from}–{to} من {count} {noun}
+        عرض {formatNumber(from)}–{formatNumber(to)} من {formatNumber(count)} {noun}
       </p>
       {totalPages > 1 && (
         <div className="flex items-center gap-2 select-none">
@@ -31,7 +32,7 @@ export default function Pagination({ page, pageSize, count, onPageChange, disabl
             السابق
           </button>
           <span className="text-xs text-surface-400 font-semibold">
-            صفحة {page} من {totalPages}
+            صفحة {formatNumber(page)} من {formatNumber(totalPages)}
           </span>
           <button
             type="button"

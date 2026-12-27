@@ -9,6 +9,7 @@ import { shopWhatsAppLink } from '../utils/phone';
 import { getPublicSettings } from '../utils/publicSettings';
 import StoreShell from '../components/shop/StoreShell';
 import { STORE_BADGE, STORE_CARD, STORE_PRIMARY, STORE_SECONDARY } from '../components/shop/storeStyles';
+import { formatNumber } from '../utils/numbers';
 
 const STEP = 'w-11 h-11 rounded-lg text-lg font-bold text-dal-dark hover:bg-gray-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed';
 
@@ -124,7 +125,7 @@ export default function ProductDetails() {
       )}
       {inCart > 0 && (
         <div role="status" className="flex items-center justify-between gap-3 text-sm text-ok-600">
-          <span>{addedCount > 0 ? `أُضيفت ${addedCount} إلى السلة. ` : ''}في السلة: {inCart}</span>
+          <span>{addedCount > 0 ? `أُضيفت ${formatNumber(addedCount)} إلى السلة. ` : ''}في السلة: {formatNumber(inCart)}</span>
           <button type="button" onClick={() => setCartOpen(true)} className="min-h-11 font-bold text-primary-700 underline cursor-pointer">
             عرض السلة وإتمام الطلب
           </button>

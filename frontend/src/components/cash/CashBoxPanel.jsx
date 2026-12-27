@@ -1,5 +1,5 @@
 import { Loader2, Wallet } from 'lucide-react';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { cashDifference, expectedCash, toCents } from './cashMath';
 
 /**
@@ -61,7 +61,7 @@ export default function CashBoxPanel({
             </label>
           )}
           {closed ? (
-            <span className="font-bold text-white tabular-nums">{formatCurrency(opening)}</span>
+            <span className="font-bold text-white tabular-nums">{formatCurrencyCompact(opening)}</span>
           ) : (
             <div className="flex flex-col items-end gap-1">
               <input
@@ -92,7 +92,7 @@ export default function CashBoxPanel({
               <span className={`w-5 text-center font-bold ${row.tone}`} aria-hidden="true">{row.sign}</span>
               {row.label}
             </span>
-            <span className="font-semibold text-surface-100 tabular-nums">{formatCurrency(row.value)}</span>
+            <span className="font-semibold text-surface-100 tabular-nums">{formatCurrencyCompact(row.value)}</span>
           </div>
         ))}
       </div>
@@ -109,14 +109,14 @@ export default function CashBoxPanel({
           )}
         </span>
         <span className={`text-2xl sm:text-3xl font-extrabold tabular-nums ${pending ? 'text-surface-400' : 'text-primary-300'}`}>
-          {formatCurrency(expected)}
+          {formatCurrencyCompact(expected)}
           <span className="text-xs font-semibold text-surface-400 mr-1">{summary.currency}</span>
         </span>
       </div>
 
       {closed && toCents(drift) !== 0 && (
         <p className="text-xs text-warning-400 bg-warning-500/10 border border-warning-500/20 rounded-xl p-3" role="status">
-          عند الإقفال كان المتوقع {formatCurrency(close.expected_cash)}، وتغيّر بعده بمقدار {formatCurrency(drift)}:
+          عند الإقفال كان المتوقع {formatCurrencyCompact(close.expected_cash)}، وتغيّر بعده بمقدار {formatCurrencyCompact(drift)}:
           سُجّلت حركة نقدية لهذا اليوم بعد إقفاله. راجعها، وأعد فتح اليوم وإقفاله إن لزم.
         </p>
       )}

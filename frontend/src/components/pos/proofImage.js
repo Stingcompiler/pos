@@ -25,7 +25,7 @@ export function fitWithin(width, height, maxSide = MAX_PROOF_SIDE) {
  * الصورة كما هي إن كانت ضمن الحدود، وإلا نسخة JPEG مصغّرة. عند أي تعذّر
  * (متصفح قديم، صورة تالفة) تُعاد الأصلية ويتولى الخادم الرد برسالة واضحة.
  */
-export async function prepareProofImage(file) {
+export async function prepareProofImage(file, maxBytes = MAX_PROOF_BYTES) {
   if (typeof createImageBitmap !== 'function') return file;
   let bitmap;
   try {
@@ -35,7 +35,7 @@ export async function prepareProofImage(file) {
   }
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height);
-    if (width === bitmap.width && height === bitmap.height && file.size <= MAX_PROOF_BYTES) {
+    if (width === bitmap.width && height === bitmap.height && file.size <= maxBytes) {
       return file;
     }
     const canvas = document.createElement('canvas');

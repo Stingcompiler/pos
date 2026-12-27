@@ -1,4 +1,5 @@
-import { formatPrice } from '../../utils/currency';
+import { formatPriceCompact } from '../../utils/currency';
+import { formatNumber } from '../../utils/numbers';
 
 /** قطع الطلب وبيانات لا تظهر في سطره؛ تُفتح تحت الطلب نفسه لا في آخر الصفحة. */
 export default function OrderDetails({ order, id }) {
@@ -12,8 +13,8 @@ export default function OrderDetails({ order, id }) {
               <span className="font-mono text-xs text-surface-400" dir="ltr">{item.part_number}</span>
             </span>
             <span className="text-xs text-surface-300 tabular-nums">
-              {item.quantity} × {formatPrice(item.unit_price)} ={' '}
-              <span className="text-sm font-bold text-accent-400">{formatPrice(Number(item.unit_price) * item.quantity)}</span>
+              {formatNumber(item.quantity)} × {formatPriceCompact(item.unit_price)} ={' '}
+              <span className="text-sm font-bold text-accent-400">{formatPriceCompact(Number(item.unit_price) * item.quantity)}</span>
             </span>
           </li>
         ))}

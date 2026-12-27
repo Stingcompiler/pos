@@ -1,5 +1,5 @@
 import { CircleCheck, Loader2, Printer, RotateCcw, TriangleAlert, X } from 'lucide-react';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { fromCents, toCents } from './money';
 
 function ProofStatus({ proof, onRetry }) {
@@ -58,7 +58,7 @@ export default function SaleSuccess({ sale, compact, canPrint, onPrint, onNewSal
       <div className="p-2.5 rounded-xl bg-success-500/10 border border-success-500/20 space-y-2 animate-fade-in">
         <div className="flex items-center gap-2 text-xs text-success-400">
           <CircleCheck className="w-4 h-4 shrink-0" />
-          <span className="flex-1">آخر فاتورة #{invoice.id} — {formatCurrency(invoice.total_amount)}</span>
+          <span className="flex-1">آخر فاتورة #{invoice.id} — {formatCurrencyCompact(invoice.total_amount)}</span>
           {printButton('p-1.5 rounded-lg text-success-400 hover:bg-success-500/15 disabled:opacity-50 transition-colors')}
           <button
             type="button"
@@ -75,12 +75,12 @@ export default function SaleSuccess({ sale, compact, canPrint, onPrint, onNewSal
   }
 
   const rows = [
-    ['الإجمالي', formatCurrency(invoice.total_amount)],
+    ['الإجمالي', formatCurrencyCompact(invoice.total_amount)],
     ['طريقة الدفع', invoice.payment_method_display],
     invoice.customer_name && ['العميل', invoice.customer_name],
-    creditCents > 0 && ['المدفوع', formatCurrency(invoice.paid_amount)],
-    creditCents > 0 && ['آجل على العميل', formatCurrency(invoice.credit_amount), 'text-warning-400'],
-    sale.changeCents > 0 && ['الباقي للعميل', formatCurrency(fromCents(sale.changeCents)), 'text-success-400 text-base'],
+    creditCents > 0 && ['المدفوع', formatCurrencyCompact(invoice.paid_amount)],
+    creditCents > 0 && ['آجل على العميل', formatCurrencyCompact(invoice.credit_amount), 'text-warning-400'],
+    sale.changeCents > 0 && ['الباقي للعميل', formatCurrencyCompact(fromCents(sale.changeCents)), 'text-success-400 text-base'],
   ].filter(Boolean);
 
   return (
@@ -108,7 +108,7 @@ export default function SaleSuccess({ sale, compact, canPrint, onPrint, onNewSal
         <p role="alert" className="text-xs text-warning-400 flex items-start gap-1.5">
           <TriangleAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" />
           <span>
-            إجمالي الفاتورة المسجّل يختلف عن إجمالي السلة ({formatCurrency(fromCents(sale.expectedTotalCents))})؛
+            إجمالي الفاتورة المسجّل يختلف عن إجمالي السلة ({formatCurrencyCompact(fromCents(sale.expectedTotalCents))})؛
             تغيّر سعر صنف أثناء البيع. راجع الإيصال مع العميل.
           </span>
         </p>

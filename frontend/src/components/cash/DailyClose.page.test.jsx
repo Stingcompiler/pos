@@ -97,13 +97,13 @@ describe('صفحة إقفال اليومية', () => {
     const opening = await screen.findByLabelText(/نقد بداية اليوم/);
     expect(opening).toHaveValue('1000.00');
     const expectedBox = screen.getByText('النقد المتوقع في الدرج').closest('div');
-    expect(within(expectedBox).getByText(/٦٬٥٠٠٫٠٠/)).toBeInTheDocument();
+    expect(within(expectedBox).getByText(/٦٬٥٠٠/)).toBeInTheDocument();
 
     fireEvent.change(opening, { target: { value: '2000' } });
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('daily-summary/', {
       params: { date: expect.any(String), opening_cash: '2000' },
     }));
-    await waitFor(() => expect(within(expectedBox).getByText(/٧٬٥٠٠٫٠٠/)).toBeInTheDocument());
+    await waitFor(() => expect(within(expectedBox).getByText(/٧٬٥٠٠/)).toBeInTheDocument());
   });
 
   it('المدخل غير الصالح لنقد البداية لا يُرسل للخادم ويمنع الإقفال', async () => {

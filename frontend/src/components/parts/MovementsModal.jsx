@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../../utils/api';
 import PartsModal from './PartsModal';
 import { formatDateTime } from './partForm';
 import { ERROR_BOX } from './styles';
+import { formatNumber } from '../../utils/numbers';
 
 /**
  * سجل حركات مخزون القطعة (بيع، توريد، مرتجع، تسوية، جرد...) — لكل الأدوار.
@@ -36,8 +37,8 @@ export default function MovementsModal({ part, onClose }) {
     <PartsModal title={`سجل حركات: ${part.name}`} onClose={onClose} maxWidth="max-w-3xl">
       <p className="text-xs text-surface-400 mb-4">
         رقم القطعة: <span className="font-mono" dir="ltr">{part.part_number}</span>
-        {' — '}الرصيد الحالي: <span className="font-mono font-bold text-white">{part.stock_quantity}</span>
-        {' — '}تُعرض آخر 100 حركة، الأحدث أولاً.
+        {' — '}الرصيد الحالي: <span className="font-mono font-bold text-white">{formatNumber(part.stock_quantity)}</span>
+        {' — '}تُعرض آخر ١٠٠ حركة، الأحدث أولاً.
       </p>
 
       {loading ? (
@@ -81,10 +82,10 @@ export default function MovementsModal({ part, onClose }) {
                       dir="ltr"
                       className={`font-mono font-bold ${move.change > 0 ? 'text-success-400' : move.change < 0 ? 'text-danger-400' : 'text-surface-400'}`}
                     >
-                      {move.change > 0 ? `+${move.change}` : move.change}
+                      {move.change > 0 ? '+' : move.change < 0 ? '−' : ''}{formatNumber(Math.abs(move.change))}
                     </span>
                   </td>
-                  <td className="px-3 py-2 font-mono text-white">{move.quantity_after}</td>
+                  <td className="px-3 py-2 font-mono text-white">{formatNumber(move.quantity_after)}</td>
                   <td className="px-3 py-2 text-surface-400 break-words max-w-[220px]">{move.reference || '-'}</td>
                   <td className="px-3 py-2 text-surface-400">{move.created_by_name || '-'}</td>
                 </tr>

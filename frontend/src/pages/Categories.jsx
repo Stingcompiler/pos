@@ -10,6 +10,7 @@ import { ErrorState, InlineAlert } from '../components/cash/PageStates';
 import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage } from '../utils/api';
 import Form, { FieldError } from '../components/Form';
+import { formatNumber } from '../utils/numbers';
 
 const PAGE_SIZE = 24;
 
@@ -140,7 +141,7 @@ export default function Categories() {
                 )}
                 <div className="flex-1 min-w-0">
                   <h3 className="text-base font-bold text-white mb-0.5 truncate">{cat.name}</h3>
-                  <p className="text-xs text-primary-400 font-semibold mb-2">{cat.parts_count || 0} قطعة</p>
+                  <p className="text-xs text-primary-400 font-semibold mb-2">{formatNumber(cat.parts_count || 0)} قطعة</p>
                   {cat.description ? (
                     <p className="text-xs text-surface-450 line-clamp-2 leading-relaxed">{cat.description}</p>
                   ) : (

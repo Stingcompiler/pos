@@ -1,5 +1,5 @@
 import { History } from 'lucide-react';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { DIFFERENCE_LABELS, DIFFERENCE_TEXT, differenceTone } from './cashMath';
 import { formatShortDay } from './format';
 import { EmptyState, ErrorState, LoadingState } from './PageStates';
@@ -36,11 +36,11 @@ export default function RecentCloses({ closes, status, error, onRetry, onSelect,
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-white tabular-nums">{formatShortDay(close.date)}</span>
                     <span className="block text-[11px] text-surface-400 truncate">
-                      معدود {formatCurrency(close.counted_cash)} · {close.closed_by_name}
+                      معدود {formatCurrencyCompact(close.counted_cash)} · {close.closed_by_name}
                     </span>
                   </span>
                   <span className={`text-xs font-bold tabular-nums shrink-0 ${DIFFERENCE_TEXT[tone]}`}>
-                    {tone === 'balanced' ? DIFFERENCE_LABELS.balanced : `${DIFFERENCE_LABELS[tone]} ${formatCurrency(Math.abs(Number(close.difference)))}`}
+                    {tone === 'balanced' ? DIFFERENCE_LABELS.balanced : `${DIFFERENCE_LABELS[tone]} ${formatCurrencyCompact(Math.abs(Number(close.difference)))}`}
                   </span>
                 </button>
               </li>

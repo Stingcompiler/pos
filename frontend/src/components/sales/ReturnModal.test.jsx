@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import api from '../../api/axios';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import ReturnModal from './ReturnModal';
 
 vi.mock('../../api/axios', () => ({ API_BASE_URL: '/api/', default: { get: vi.fn(), post: vi.fn() } }));
@@ -32,7 +32,7 @@ describe('ReturnModal', () => {
     const input = screen.getByLabelText('فلتر زيت');
     fireEvent.change(input, { target: { value: '9' } });
     expect(input).toHaveValue(2);
-    expect(screen.getByText(formatCurrency(40))).toBeInTheDocument();
+    expect(screen.getByText(formatCurrencyCompact(40))).toBeInTheDocument();
   });
 
   it('يختار الخصم من الحساب افتراضياً للفاتورة الآجلة ويرسل الطلب', async () => {

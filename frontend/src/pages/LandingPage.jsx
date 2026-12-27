@@ -14,6 +14,7 @@ import {
   STORE_CARD, STORE_INPUT, STORE_LABEL, STORE_PRIMARY, STORE_SECONDARY,
 } from '../components/shop/storeStyles';
 import Form, { FieldError } from '../components/Form';
+import { formatNumber } from '../utils/numbers';
 
 // أيقونات وسائل التواصل بحسب الاسم المخزّن من صفحة الإعدادات. أيقونات العلامات
 // (فيسبوك، تويتر، انستغرام) غير موجودة في lucide الحالية، فلها بدائل معبّرة.
@@ -75,7 +76,7 @@ function ShowAll({ total, open, onToggle, label }) {
   if (total <= PREVIEW_COUNT) return null;
   return (
     <button type="button" onClick={onToggle} className={`${STORE_SECONDARY} mt-6`}>
-      {open ? 'عرض أقل' : `عرض ${label} (${total})`}
+      {open ? 'عرض أقل' : `عرض ${label} (${formatNumber(total)})`}
     </button>
   );
 }
@@ -192,7 +193,7 @@ export default function LandingPage() {
             <div className={TILES}>
               {visibleCategories.map((cat) => (
                 <Tile key={cat.id} to={`/shop?category_id=${cat.id}`} image={cat.image} icon={FolderOpen}
-                  title={cat.name} note={`${cat.parts_count || 0} قطعة`} />
+                  title={cat.name} note={`${formatNumber(cat.parts_count || 0)} قطعة`} />
               ))}
             </div>
             <ShowAll total={categories.length} open={showAllCategories} label="كل الأقسام"

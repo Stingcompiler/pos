@@ -99,7 +99,7 @@ describe('صفحة الفواتير', () => {
     expect(api.get).toHaveBeenCalledWith('invoices/', { params: { page: 1, page_size: 25 } });
 
     fireEvent.click(row);
-    expect(await screen.findByText('3 (أُرجع 1)')).toBeInTheDocument();
+    expect(await screen.findByText('٣ (أُرجع ١)')).toBeInTheDocument();
     expect(screen.getByText(/تم التحقق/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /صورة الإشعار/ })).toHaveAttribute('target', '_blank');
     expect(screen.getByText('السبب:', { exact: false })).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe('صفحة الفواتير', () => {
     auth.user = { role: 'employee' };
     renderAt('/invoices', <Invoices />);
     fireEvent.click(await screen.findByRole('button', { name: /فاتورة #5/ }));
-    await screen.findByText('3 (أُرجع 1)');
+    await screen.findByText('٣ (أُرجع ١)');
     expect(screen.queryByRole('button', { name: 'مرتجع' })).not.toBeInTheDocument();
   });
 });
@@ -150,7 +150,7 @@ describe('صفحة العملاء', () => {
     renderAt('/customers', <Customers />);
     expect(await screen.findByText('ورشة النيل')).toBeInTheDocument();
     expect(screen.getAllByText('ورشة').length).toBeGreaterThan(0);
-    expect(screen.getByText('خصم 5%')).toBeInTheDocument();
+    expect(screen.getByText('خصم ٥٪')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'المدينون' }));
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('customers/', {

@@ -4,7 +4,7 @@ import { mediaUrl } from '../api/media';
 import { useAuth } from '../context/useAuth';
 import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage, downloadFile, fetchAllPages, localDateString } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import PartFormModal from '../components/parts/PartFormModal';
 import MovementsModal from '../components/parts/MovementsModal';
 import ImportModal from '../components/parts/ImportModal';
@@ -19,7 +19,10 @@ import { STICKY_END } from '../components/tableStyles';
 import useMediaQuery from '../hooks/useMediaQuery';
 import {
   Plus, Search, Edit3, Trash2, X, Loader2, AlertTriangle, ChevronLeft, ChevronRight,
-  Image as ImageIcon, History, FileSpreadsheet, Download, Upload, Printer, RefreshCw, Clock } from 'lucide-react';
+  Image as ImageIcon, History, FileSpreadsheet, Download, Upload, Printer, RefreshCw, Clock,
+  ChevronDown, SlidersHorizontal,
+} from 'lucide-react';
+import { formatNumber } from '../utils/numbers';
 
 const TOOLBAR_BTN =
   'flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-surface-800 border border-white/5 text-surface-200 text-sm ' +
@@ -72,6 +75,9 @@ export default function SpareParts() {
   // ── النوافذ ──
   const [formPartId, setFormPartId] = useState(undefined); // undefined = مغلق، null = إضافة
   const [movementsPart, setMovementsPart] = useState(null);
+  // الهاتف فقط؛ من md تظهر الأوامر والتصفية دائماً.
+  const [showExcel, setShowExcel] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
   const [printJob, setPrintJob] = useState(null);
@@ -249,53 +255,69 @@ export default function SpareParts() {
   const handlePrintDone = useCallback(() => setPrintJob(null), []);
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const filterCount = [carModelFilter, qualityFilter, lowStockOnly].filter(Boolean).length;
   const filtersActive = Boolean(search || carModelFilter || qualityFilter || lowStockOnly);
   const columnCount = 7;
 
   return (
     <div className="animate-fade-in select-none">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-white">قطع الغيار</h1>
-            <p className="text-sm text-surface-400">إدارة المخزون والقطع المتوفرة</p>
-          </div>
+      {/* الهاتف: الاسم في ترويسة النظام أصلاً، وأوامر Excel والتصفية خلف زرّين، فتظهر
+          القطع من أول الشاشة. */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-3 md:mb-6">
+        <div className="max-md:sr-only">
+          <h1 className="text-xl font-bold text-white">قطع الغيار</h1>
+          <p className="text-sm text-surface-400">إدارة المخزون والقطع المتوفرة</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canEdit && (
-            <button type="button" onClick={() => setShowImport(true)} className={TOOLBAR_BTN}>
-              <Upload className="w-4 h-4" />
-              استيراد Excel
-            </button>
-          )}
           <button
             type="button"
-            onClick={() => handleDownload('export')}
-            disabled={Boolean(downloading)}
-            className={TOOLBAR_BTN}
-            title="تصدير القطع حسب البحث والتصفية الحالية"
+            onClick={() => setShowExcel((open) => !open)}
+            aria-expanded={showExcel}
+            aria-controls="spare-parts-excel"
+            className={`${TOOLBAR_BTN} md:hidden order-1`}
           >
-            {downloading === 'export' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
-            تصدير Excel
+            <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
+            Excel
+            <ChevronDown className={`w-4 h-4 transition-transform ${showExcel ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          {canEdit && (
+          <div
+            id="spare-parts-excel"
+            className={`${showExcel ? 'flex' : 'hidden'} flex-wrap items-center gap-2 max-md:order-2 max-md:w-full md:contents`}
+          >
+            {canEdit && (
+              <button type="button" onClick={() => setShowImport(true)} className={TOOLBAR_BTN}>
+                <Upload className="w-4 h-4" />
+                استيراد Excel
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => handleDownload('template')}
+              onClick={() => handleDownload('export')}
               disabled={Boolean(downloading)}
               className={TOOLBAR_BTN}
+              title="تصدير القطع حسب البحث والتصفية الحالية"
             >
-              {downloading === 'template' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              تحميل القالب
+              {downloading === 'export' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
+              تصدير Excel
             </button>
-          )}
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => handleDownload('template')}
+                disabled={Boolean(downloading)}
+                className={TOOLBAR_BTN}
+              >
+                {downloading === 'template' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                تحميل القالب
+              </button>
+            )}
+          </div>
           {canEdit && (
             <button
               id="spare-parts-add-btn"
               type="button"
               onClick={() => setFormPartId(null)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl gradient-primary text-white font-medium
+              className="flex max-md:flex-1 items-center justify-center gap-2 px-4 py-2.5 rounded-xl gradient-primary text-white font-medium
                 text-sm hover:opacity-90 active:scale-[0.98] transition-all duration-200
                 shadow-lg shadow-primary-600/20 cursor-pointer"
             >
@@ -338,7 +360,7 @@ export default function SpareParts() {
       )}
 
       {/* Search & Filter */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-4 gap-2 md:gap-4 mb-3">
         <div className="md:col-span-2 relative">
           <label htmlFor="spare-parts-search" className="sr-only">بحث في قطع الغيار</label>
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
@@ -352,38 +374,57 @@ export default function SpareParts() {
             placeholder="ابحث بالاسم أو الاسم الدارج أو رقم القطعة أو الرقم الأصلي أو السيارة..."
           />
         </div>
-        <div>
-          <label htmlFor="spare-parts-car-model-filter" className="sr-only">تصفية بالسيارة المتوافقة</label>
-          <select
-            id="spare-parts-car-model-filter"
-            value={carModelFilter}
-            onChange={(e) => { setCarModelFilter(e.target.value); setPage(1); }}
-            className={FILTER_CLASS}
-          >
-            <option value="">-- تصفية بالسيارة المتوافقة --</option>
-            {carModels.map((car) => (
-              <option key={car.id} value={car.id}>{carModelLabel(car)}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="spare-parts-quality-filter" className="sr-only">تصفية بدرجة الجودة</label>
-          <select
-            id="spare-parts-quality-filter"
-            value={qualityFilter}
-            onChange={(e) => { setQualityFilter(e.target.value); setPage(1); }}
-            className={FILTER_CLASS}
-          >
-            <option value="">-- كل درجات الجودة --</option>
-            {QUALITY_GRADES.map((grade) => (
-              <option key={grade.value} value={grade.value}>{grade.label}</option>
-            ))}
-          </select>
+        <button
+          type="button"
+          onClick={() => setShowFilters((open) => !open)}
+          aria-expanded={showFilters}
+          aria-controls="spare-parts-filters spare-parts-low-stock-filter"
+          className={`${TOOLBAR_BTN} md:hidden`}
+        >
+          <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+          تصفية{filterCount > 0 && ` (${formatNumber(filterCount)})`}
+        </button>
+        <div
+          id="spare-parts-filters"
+          className={`${showFilters ? 'grid' : 'hidden'} max-md:col-span-2 gap-2 md:contents`}
+        >
+          <div>
+            <label htmlFor="spare-parts-car-model-filter" className="sr-only">تصفية بالسيارة المتوافقة</label>
+            <select
+              id="spare-parts-car-model-filter"
+              value={carModelFilter}
+              onChange={(e) => { setCarModelFilter(e.target.value); setPage(1); }}
+              className={FILTER_CLASS}
+            >
+              <option value="">-- تصفية بالسيارة المتوافقة --</option>
+              {carModels.map((car) => (
+                <option key={car.id} value={car.id}>{carModelLabel(car)}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="spare-parts-quality-filter" className="sr-only">تصفية بدرجة الجودة</label>
+            <select
+              id="spare-parts-quality-filter"
+              value={qualityFilter}
+              onChange={(e) => { setQualityFilter(e.target.value); setPage(1); }}
+              className={FILTER_CLASS}
+            >
+              <option value="">-- كل درجات الجودة --</option>
+              {QUALITY_GRADES.map((grade) => (
+                <option key={grade.value} value={grade.value}>{grade.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 mb-3 md:mb-5 ${
+          showFilters || selectedList.length > 0 ? '' : 'max-md:hidden'
+        }`}
+      >
+        <div id="spare-parts-low-stock-filter" className={`flex items-center gap-2 ${showFilters ? '' : 'max-md:hidden'}`}>
           <input
             id="spare-parts-low-stock"
             type="checkbox"
@@ -403,18 +444,18 @@ export default function SpareParts() {
               onClick={() => setSelected({})}
               className="px-3 py-2 rounded-xl text-xs text-surface-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
             >
-              إلغاء التحديد ({selectedList.length})
+              إلغاء التحديد ({formatNumber(selectedList.length)})
             </button>
           )}
           <button
             type="button"
             onClick={() => setShowLabels(true)}
             disabled={selectedList.length === 0 || Boolean(printJob)}
-            className={TOOLBAR_BTN}
+            className={`${TOOLBAR_BTN} ${selectedList.length === 0 ? 'max-md:hidden' : ''}`}
             title={selectedList.length === 0 ? 'حدد القطع من الجدول أولاً' : undefined}
           >
             <Printer className="w-4 h-4" />
-            طباعة ملصقات{selectedList.length > 0 && ` (${selectedList.length})`}
+            طباعة ملصقات{selectedList.length > 0 && ` (${formatNumber(selectedList.length)})`}
           </button>
         </div>
       </div>
@@ -461,7 +502,7 @@ export default function SpareParts() {
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-start justify-between gap-3">
                           <p className="font-bold text-white leading-snug">{part.name}</p>
-                          <p className="font-extrabold text-accent-400 nums whitespace-nowrap">{formatCurrency(part.selling_price)}</p>
+                          <p className="font-extrabold text-accent-400 nums whitespace-nowrap">{formatCurrencyCompact(part.selling_price)}</p>
                         </div>
                         <p className="text-xs text-surface-400 flex flex-wrap gap-x-2">
                           <span dir="ltr" className="font-mono">{part.part_number}</span>
@@ -471,11 +512,11 @@ export default function SpareParts() {
                         </p>
                         <p className="text-xs flex flex-wrap gap-x-3">
                           <span className={part.is_low_stock ? 'font-bold text-warning-400' : 'text-surface-300'}>
-                            المخزون {part.stock_quantity}{part.is_low_stock ? ' — منخفض' : ''}
+                            المخزون {formatNumber(part.stock_quantity)}{part.is_low_stock ? ' — منخفض' : ''}
                           </span>
-                          {canSeeCost && <span className="text-surface-400 nums">الشراء {formatCurrency(part.purchase_price)}</span>}
+                          {canSeeCost && <span className="text-surface-400 nums">الشراء {formatCurrencyCompact(part.purchase_price)}</span>}
                           {stale && (
-                            <span className="text-warning-400">سعر قديم ({priceAgeDays(part.price_updated_at, loadedAt)} يوماً)</span>
+                            <span className="text-warning-400">سعر قديم ({formatNumber(priceAgeDays(part.price_updated_at, loadedAt))} يوماً)</span>
                           )}
                         </p>
                         <div className="flex items-center gap-1 -ms-2 pt-1">
@@ -633,27 +674,27 @@ export default function SpareParts() {
                           : <span className="text-surface-400">-</span>}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="block text-accent-400 font-extrabold tabular-nums">{formatCurrency(part.selling_price)}</span>
+                        <span className="block text-accent-400 font-extrabold tabular-nums">{formatCurrencyCompact(part.selling_price)}</span>
                         {canSeeCost && (
-                          <span className="block text-xs text-surface-400 tabular-nums">الشراء {formatCurrency(part.purchase_price)}</span>
+                          <span className="block text-xs text-surface-400 tabular-nums">الشراء {formatCurrencyCompact(part.purchase_price)}</span>
                         )}
                         {stale && (
                           <span
                             className="mt-1 flex w-fit items-center gap-1 px-1.5 py-0.5 rounded bg-warning-500/15 text-warning-400 text-xs font-semibold border border-warning-500/30 whitespace-nowrap"
-                            title={`مسعّرة بـ ${part.cost_currency} ولم يُراجَع سعرها بسعر الصرف منذ ${priceAgeDays(part.price_updated_at, loadedAt)} يوماً`}
+                            title={`مسعّرة بـ ${part.cost_currency} ولم يُراجَع سعرها بسعر الصرف منذ ${formatNumber(priceAgeDays(part.price_updated_at, loadedAt))} يوماً`}
                           >
                             <Clock className="w-3 h-3" />
-                            سعر قديم ({priceAgeDays(part.price_updated_at, loadedAt)} يوماً)
+                            سعر قديم ({formatNumber(priceAgeDays(part.price_updated_at, loadedAt))} يوماً)
                           </span>
                         )}
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={`flex items-center gap-1 font-bold ${part.is_low_stock ? 'text-warning-400' : 'text-surface-300'}`}
-                          title={part.is_low_stock ? `عند حد التنبيه (${part.min_stock_alert}) أو أقل` : undefined}
+                          title={part.is_low_stock ? `عند حد التنبيه (${formatNumber(part.min_stock_alert)}) أو أقل` : undefined}
                         >
                           {part.is_low_stock && <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
-                          {part.stock_quantity}
+                          {formatNumber(part.stock_quantity)}
                           {part.is_low_stock && <span className="sr-only">(منخفض)</span>}
                         </span>
                       </td>
@@ -718,8 +759,8 @@ export default function SpareParts() {
             )}
             <span className="text-xs text-surface-400 font-semibold font-mono flex items-center gap-2">
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-              {totalPages > 1 && `صفحة ${page} من ${totalPages} — `}
-              {count} قطعة
+              {totalPages > 1 && `صفحة ${formatNumber(page)} من ${formatNumber(totalPages)} — `}
+              {formatNumber(count)} قطعة
             </span>
             {totalPages > 1 && (
               <button

@@ -54,10 +54,11 @@ const menuGroups = [
   },
 ];
 
-// اللمس (هاتف أو لوحي): 44px. الفأرة: 36px، و32px على شاشة قصيرة (لابتوب 768)
-// لتظهر الروابط كلها دون تمرير.
+// اللمس (هاتف أو لوحي): 44px. الفأرة: 36px، و32px على شاشة قصيرة (لابتوب 768)،
+// و28px على 720 فأقل، لتظهر الروابط كلها دون تمرير.
 const ROW = 'flex items-center gap-3 px-3 h-11 [@media(pointer:fine)_and_(min-height:821px)]:h-9 '
-  + '[@media(pointer:fine)_and_(max-height:820px)]:h-8 '
+  + '[@media(pointer:fine)_and_(min-height:741px)_and_(max-height:820px)]:h-8 '
+  + '[@media(pointer:fine)_and_(max-height:740px)]:h-7 '
   + 'rounded-xl text-sm font-medium transition-colors';
 
 export default function Sidebar({ isOpen, onClose, collapsed, setCollapsed }) {

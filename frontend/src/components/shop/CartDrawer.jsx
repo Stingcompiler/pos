@@ -5,6 +5,7 @@ import { mediaUrl } from '../../api/media';
 import { useCart } from '../../context/useCart';
 import { formatPriceCompact } from '../../utils/currency';
 import { STORE_PRIMARY } from './storeStyles';
+import { formatNumber } from '../../utils/numbers';
 
 const STEP = 'w-10 h-10 rounded-lg hover:bg-gray-100 text-slate-700 text-lg font-bold cursor-pointer';
 
@@ -35,7 +36,7 @@ export default function CartDrawer({ onClose, onCheckout, paused }) {
         <div className="ps-5 pe-3 h-16 shrink-0 flex items-center justify-between bg-dal-dark text-white">
           <h2 id="cart-drawer-title" className="flex items-center gap-2 font-bold">
             <ShoppingCart className="w-5 h-5" aria-hidden="true" />
-            سلة التسوق ({cartCount})
+            سلة التسوق ({formatNumber(cartCount)})
           </h2>
           <button type="button" onClick={onClose} aria-label="إغلاق السلة" className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-white/10 cursor-pointer">
             <X className="w-5 h-5" aria-hidden="true" />
@@ -72,7 +73,7 @@ export default function CartDrawer({ onClose, onCheckout, paused }) {
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <div className="flex items-center border border-gray-300 rounded-xl">
                         <button type="button" onClick={() => updateQuantity(part.id, quantity - 1)} aria-label={`تقليل كمية ${part.name}`} className={STEP}>−</button>
-                        <span className="w-8 text-center text-sm font-bold nums">{quantity}</span>
+                        <span className="w-8 text-center text-sm font-bold nums">{formatNumber(quantity)}</span>
                         <button type="button" onClick={() => updateQuantity(part.id, quantity + 1)} disabled={quantity >= part.stock_quantity}
                           aria-label={`زيادة كمية ${part.name}`} className={`${STEP} disabled:opacity-40 disabled:cursor-not-allowed`}>+</button>
                       </div>

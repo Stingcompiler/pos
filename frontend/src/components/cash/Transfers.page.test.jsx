@@ -58,8 +58,8 @@ describe('صفحة مطابقة التحويلات', () => {
     expect(paymentCalls()).toContainEqual(expect.objectContaining({ method: 'bank', date: '2026-10-01', page: 1 }));
 
     // الإجماليات: وارد 3000، المطابق 500، وغير مطابق واحد.
-    await waitFor(() => expect(screen.getByText('إجمالي الوارد').previousSibling).toHaveTextContent('٣٬٠٠٠٫٠٠'));
-    expect(screen.getByText('المطابق منه').previousSibling).toHaveTextContent('٥٠٠٫٠٠');
+    await waitFor(() => expect(screen.getByText('إجمالي الوارد').previousSibling).toHaveTextContent('٣٬٠٠٠'));
+    expect(screen.getByText('المطابق منه').previousSibling).toHaveTextContent('٥٠٠');
     expect(screen.getByText('تحويلات غير مطابقة').previousSibling).toHaveTextContent('1');
 
     expect(screen.getByRole('link', { name: /فتح صورة إشعار التحويل TRX-778/ })).toHaveAttribute('target', '_blank');
@@ -101,7 +101,7 @@ describe('صفحة مطابقة التحويلات', () => {
     expect(await within(row).findByRole('button', { name: 'تراجع عن الرفض' })).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith('payments/1/reject/', { reason: 'ليس في الكشف', customer: null });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByText('إجمالي الوارد').previousSibling).toHaveTextContent('٥٠٠٫٠٠');
+    expect(screen.getByText('إجمالي الوارد').previousSibling).toHaveTextContent('٥٠٠');
   });
 
   it('فلتر الحالة يعيد تحميل القائمة فقط لا الإجماليات', async () => {

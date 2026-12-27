@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Ban, CheckCircle2, ImageOff, Loader2, ShieldCheck, Undo2 } from 'lucide-react';
 import { mediaUrl } from '../../api/media';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { formatDateTime } from './format';
 
 /** أجزاء التحويل المشتركة بين سطر الجدول (TransferRow) وبطاقة الهاتف (TransferCard). */
@@ -26,7 +26,7 @@ export function TransferAmount({ payment }) {
   const color = payment.rejected_at ? 'text-surface-400 line-through' : refund ? 'text-danger-400' : 'text-white';
   return (
     <span className={`font-bold tabular-nums whitespace-nowrap ${color}`}>
-      {refund ? '− ' : ''}{formatCurrency(payment.amount)}
+      {refund ? '− ' : ''}{formatCurrencyCompact(payment.amount)}
     </span>
   );
 }
