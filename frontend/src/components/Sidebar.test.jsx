@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Sidebar from './Sidebar';
 
-vi.mock('../context/useAuth', () => ({ useAuth: () => ({ user: { username: 'demo', role: 'manager' }, logout: vi.fn() }) }));
+let role = 'manager';
+vi.mock('../context/useAuth', () => ({ useAuth: () => ({ user: { username: 'demo', role }, logout: vi.fn() }) }));
 
 function setViewport(desktop) {
   window.matchMedia = (query) => ({
@@ -77,5 +78,38 @@ describe('القائمة الجانبية: ثبات العرض', () => {
     );
     expect(sidebar).toHaveClass('w-64', 'translate-x-0');
     expect(sidebar.className).not.toMatch(/right-\[-/);
+  });
+});
+
+describe('مجموعات القائمة الجانبية', () => {
+  afterEach(() => { delete window.matchMedia; role = 'manager'; });
+  const groupNames = () => screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'));
+
+  it('المدير: أربع مجموعات فيها كل الروابط الستة عشر', () => {
+    setViewport(true);
+    renderSidebar({ isOpen: false });
+    expect(groupNames()).toEqual(['البيع', 'المخزون', 'المال', 'الإدارة']);
+    const paths = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(new Set(paths).size).toBe(16);
+    expect(paths).toHaveLength(16);
+  });
+
+  it('الموظف: روابطه السبعة نفسها، ولا يظهر عنوان مجموعة فارغة', () => {
+    role = 'employee';
+    setViewport(true);
+    renderSidebar({ isOpen: false });
+    expect(groupNames()).toEqual(['البيع', 'المخزون']);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href')).sort()).toEqual([
+      '/car-models', '/categories', '/customers', '/dashboard/suppliers', '/invoices', '/pos', '/spare-parts',
+    ]);
+  });
+
+  it('المشرف: لا مستخدمين ولا إعدادات', () => {
+    role = 'supervisor';
+    setViewport(true);
+    renderSidebar({ isOpen: false });
+    expect(screen.getAllByRole('link')).toHaveLength(14);
+    expect(screen.queryByRole('link', { name: 'المستخدمون' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'إعدادات الموقع' })).not.toBeInTheDocument();
   });
 });

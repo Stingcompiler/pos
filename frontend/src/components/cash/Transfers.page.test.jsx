@@ -123,4 +123,23 @@ describe('صفحة مطابقة التحويلات', () => {
     fireEvent.click(screen.getByRole('button', { name: /إعادة المحاولة/ }));
     expect(await screen.findByText('TRX-778')).toBeInTheDocument();
   });
+
+  it('على الهاتف: بطاقات بلا جدول، والمطابقة تعمل من البطاقة', async () => {
+    window.matchMedia = (query) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} });
+    try {
+      mockApi();
+      api.post.mockResolvedValue({
+        data: { ...PAYMENTS[0], verified_at: '2026-10-01T12:00:00Z', verified_by_name: 'admin' },
+      });
+      renderPage();
+      const card = (await screen.findByText('TRX-778')).closest('li');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: 'لم يصل' })).toBeInTheDocument();
+      fireEvent.click(within(card).getByRole('button', { name: 'مطابقة' }));
+      expect(await within(card).findByRole('button', { name: 'إلغاء المطابقة' })).toBeInTheDocument();
+      expect(api.post).toHaveBeenCalledWith('payments/1/verify/');
+    } finally {
+      delete window.matchMedia;
+    }
+  });
 });

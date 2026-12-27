@@ -12,7 +12,10 @@ import { formatDay } from '../components/cash/format';
 import { EmptyState, ErrorState, InlineAlert, LoadingState, PageHeader } from '../components/cash/PageStates';
 import StatCard from '../components/cash/StatCard';
 import RejectTransferModal from '../components/cash/RejectTransferModal';
+import TransferCard from '../components/cash/TransferCard';
 import TransferRow from '../components/cash/TransferRow';
+import { STICKY_END } from '../components/tableStyles';
+import useMediaQuery from '../hooks/useMediaQuery';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -36,6 +39,7 @@ const selectClass = 'px-3 py-2 rounded-xl bg-surface-900 border border-white/10 
  * غيابه يعني اليوم، و«?date=» فارغاً يعني كل الأيام.
  */
 export default function Transfers() {
+  const wide = useMediaQuery('(min-width: 1280px)');
   const [searchParams, setSearchParams] = useSearchParams();
   const [today] = useState(() => localDateString());
   const date = searchParams.get('date') ?? today;
@@ -370,43 +374,55 @@ export default function Transfers() {
           />
         ) : (
           <>
-            <ScrollTable>
-              <table className="w-full text-right text-sm">
-                <thead>
-                  <tr className="border-b border-white/5 text-surface-400 text-xs">
-                    <th scope="col" className="p-3 font-semibold">{date ? 'الوقت' : 'التاريخ'}</th>
-                    <th scope="col" className="p-3 font-semibold">النوع</th>
-                    <th scope="col" className="p-3 font-semibold">المبلغ</th>
-                    <th scope="col" className="p-3 font-semibold">الحساب / البنك</th>
-                    <th scope="col" className="p-3 font-semibold">رقم الإشعار</th>
-                    <th scope="col" className="p-3 font-semibold">حساب المرسل</th>
-                    <th scope="col" className="p-3 font-semibold">العميل</th>
-                    <th scope="col" className="p-3 font-semibold">الفاتورة</th>
-                    <th scope="col" className="p-3 font-semibold">صورة الإشعار</th>
-                    <th scope="col" className="p-3 font-semibold">الحالة</th>
-                    <th scope="col" className="p-3"><span className="sr-only">إجراءات</span></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 text-surface-200">
-                  {rows.map((payment) => (
-                    <TransferRow
-                      key={payment.id}
-                      payment={payment}
-                      showDate={!date}
-                      busy={busyId === payment.id}
-                      onAction={handleAction}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </ScrollTable>
+            {wide ? (
+              <ScrollTable stickyEnd>
+                <table className="w-full text-right text-sm">
+                  <thead>
+                    <tr className="border-b border-white/5 text-surface-400 text-xs">
+                      <th scope="col" className="p-3 font-semibold">{date ? 'الوقت' : 'التاريخ'}</th>
+                      <th scope="col" className="p-3 font-semibold">النوع</th>
+                      <th scope="col" className="p-3 font-semibold">المبلغ</th>
+                      <th scope="col" className="p-3 font-semibold">الحساب / البنك</th>
+                      <th scope="col" className="p-3 font-semibold">الإشعار والمرسل</th>
+                      <th scope="col" className="p-3 font-semibold">العميل / الفاتورة</th>
+                      <th scope="col" className="p-3 font-semibold">الصورة</th>
+                      <th scope="col" className="p-3 font-semibold">الحالة</th>
+                      <th scope="col" className={`p-3 ${STICKY_END}`}><span className="sr-only">إجراءات</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-surface-200">
+                    {rows.map((payment) => (
+                      <TransferRow
+                        key={payment.id}
+                        payment={payment}
+                        showDate={!date}
+                        busy={busyId === payment.id}
+                        onAction={handleAction}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollTable>
+            ) : (
+              <ul className="divide-y divide-surface-700" aria-labelledby="transfers-list-title">
+                {rows.map((payment) => (
+                  <TransferCard
+                    key={payment.id}
+                    payment={payment}
+                    showDate={!date}
+                    busy={busyId === payment.id}
+                    onAction={handleAction}
+                  />
+                ))}
+              </ul>
+            )}
             {totalPages > 1 && (
               <nav className="p-3 border-t border-white/5 flex items-center justify-between text-xs" aria-label="صفحات التحويلات">
                 <button
                   type="button"
                   onClick={() => goToPage(page - 1)}
                   disabled={page <= 1}
-                  className="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-surface-200 flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  className="px-3 h-11 xl:h-9 rounded-lg bg-surface-800 hover:bg-surface-700 text-surface-200 flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   السابق
@@ -416,7 +432,7 @@ export default function Transfers() {
                   type="button"
                   onClick={() => goToPage(page + 1)}
                   disabled={page >= totalPages}
-                  className="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-surface-200 flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  className="px-3 h-11 xl:h-9 rounded-lg bg-surface-800 hover:bg-surface-700 text-surface-200 flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
                   التالي
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
