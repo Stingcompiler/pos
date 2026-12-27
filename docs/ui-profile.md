@@ -36,3 +36,5 @@ React 19 / Vite 8 / Tailwind 4 / lucide.
 - `npm run shots` — لقطات الشاشات إلى `frontend/shots/<label>/`.
 
 **الجداول العريضة:** جدول من 1280px فما فوق وآخر عمود (الإجراءات) ثابت عبر `STICKY_END` داخل `<ScrollTable stickyEnd>`، وبطاقات دونه بأزرار 44px. الأجزاء المشتركة بين السطر والبطاقة في ملف واحد (`TransferParts`، `OrderParts`).
+
+**المتجر العام:** الصفحات الثلاث داخل `shop/StoreShell` (رأس وبحث وسلة وتذييل)، والقطعة عبر `shop/PartCard`، والأزرار والحقول من `shop/storeStyles`. الفيروزي للأفعال والأحمر للحذف والأخطاء فقط، ولا نص أصغر من 12px.

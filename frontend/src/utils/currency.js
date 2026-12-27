@@ -50,3 +50,8 @@ export function formatCurrencyCompact(value, { locale = DEFAULT_LOCALE } = {}) {
   const n = toNumber(value);
   return Number.isInteger(n) ? n.toLocaleString(locale) : formatCurrency(n, { locale });
 }
+
+/** سعر بطاقات المتجر: بلا «٫٠٠» مع لاحقة العملة. */
+export function formatPriceCompact(value, options) {
+  return `${formatCurrencyCompact(value, options)}${CURRENCY_SUFFIX}`;
+}
