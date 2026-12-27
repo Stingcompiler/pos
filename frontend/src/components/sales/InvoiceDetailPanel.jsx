@@ -46,7 +46,7 @@ function PaymentRow({ payment }) {
           </span>
           <span className="text-surface-300">{payment.method_display}</span>
         </div>
-        <span className={`font-bold ${rejected ? 'text-surface-500 line-through' : isRefund ? 'text-danger-400' : 'text-white'}`}>
+        <span className={`font-bold ${rejected ? 'text-surface-400 line-through' : isRefund ? 'text-danger-400' : 'text-white'}`}>
           {isRefund ? '−' : ''}{formatCurrency(payment.amount)}
         </span>
       </div>
@@ -84,7 +84,7 @@ function PaymentRow({ payment }) {
           )}
         </div>
       )}
-      <p className="text-[11px] text-surface-500">
+      <p className="text-[11px] text-surface-400">
         {formatDateTime(payment.created_at)}{payment.created_by_name ? ` · ${payment.created_by_name}` : ''}
       </p>
     </li>
@@ -206,7 +206,7 @@ export default function InvoiceDetailPanel({
                 <tr key={item.id} className="border-t border-white/5">
                   <td className="py-2.5 text-white">
                     {item.spare_part_name}
-                    {item.part_number && <span className="block text-[11px] text-surface-500 font-mono" dir="ltr">{item.part_number}</span>}
+                    {item.part_number && <span className="block text-[11px] text-surface-400 font-mono" dir="ltr">{item.part_number}</span>}
                   </td>
                   <td className={`py-2.5 text-center ${Number(item.returned_quantity) > 0 ? 'text-warning-400' : 'text-surface-300'}`}>
                     {quantityLabel(item)}
@@ -240,7 +240,7 @@ export default function InvoiceDetailPanel({
             <div><span className="block text-surface-400">حساب المرسل</span><span className="font-mono text-surface-300" dir="ltr">{detail.sender_account_number || '-'}</span></div>
           </div>
         ) : (
-          <p className="text-xs text-surface-500">
+          <p className="text-xs text-surface-400">
             {creditCents > 0 && toCents(detail.paid_amount) === 0 ? 'فاتورة آجلة بالكامل — لا دفعات.' : 'لا توجد دفعات مسجّلة.'}
           </p>
         )}

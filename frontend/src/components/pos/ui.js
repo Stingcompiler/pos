@@ -1,7 +1,7 @@
 /** أصناف Tailwind مشتركة بين مكوّنات نقطة البيع حتى تبقى الحقول متطابقة الشكل. */
 
 export const inputClass = 'w-full px-3 py-2 rounded-xl bg-surface-900/50 border border-white/10 text-white '
-  + 'text-sm focus:border-primary-500 transition-colors h-10 placeholder-surface-500';
+  + 'text-sm focus:border-primary-500 transition-colors h-10 placeholder-surface-400';
 
 export const labelClass = 'block text-xs font-medium text-surface-300 mb-1';
 

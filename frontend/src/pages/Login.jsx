@@ -92,7 +92,7 @@ export default function Login() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl bg-surface-900/50 border border-white/10 text-white
-                  placeholder-surface-500 focus:border-primary-500 focus:ring-0 transition-colors duration-200"
+                  placeholder-surface-400 focus:border-primary-500 focus:ring-0 transition-colors duration-200"
                 placeholder="أدخل اسم المستخدم"
                 required
                 autoFocus
@@ -110,8 +110,8 @@ export default function Login() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-surface-900/50 border border-white/10 text-white
-                    placeholder-surface-500 focus:border-primary-500 focus:ring-0 transition-colors duration-200"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl bg-surface-900/50 border border-white/10 text-white
+                    placeholder-surface-400 focus:border-primary-500 focus:ring-0 transition-colors duration-200"
                   placeholder="أدخل كلمة المرور"
                   required
                   dir="ltr"
@@ -119,7 +119,8 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 hover:text-white transition-colors"
+                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute left-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-surface-400 hover:text-white transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -170,7 +171,7 @@ export default function Login() {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-surface-600 text-xs mt-6">
+        <p className="text-center text-surface-400 text-xs mt-6">
           نظام إدارة قطع غيار السيارات © {new Date().getFullYear()}
         </p>
       </div>

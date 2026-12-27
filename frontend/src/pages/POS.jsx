@@ -1,6 +1,8 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useContext, useEffect, useLayoutEffect } from 'react';
 import api from '../api/axios';
+import { AuthContext } from '../context/authContext';
 import { createIdempotencyKey } from '../utils/idempotency';
+import { loadPosDraft, savePosDraft, settlePosDraft } from '../utils/posDraft';
 import { apiErrorMessage, fetchAllPages } from '../utils/api';
 import { formatCurrency } from '../utils/currency';
 import useReceiptSettings from '../hooks/useReceiptSettings';
@@ -32,19 +34,30 @@ async function uploadProof(paymentId, file) {
   });
 }
 
+function draftNotice(draft) {
+  if (!draft) return '';
+  if (draft.checkoutKey) {
+    return 'أُرسل هذا البيع ولم يصل رد الخادم. اضغط «إتمام البيع» دون تعديل السلة: إن كان قد سُجّل فلن يتكرر.';
+  }
+  return 'استُعيدت سلة بيع لم يكتمل. راجعها قبل إضافة قطع لزبون آخر.';
+}
+
 export default function POS() {
+  const userId = useContext(AuthContext)?.user?.id ?? null;
+  // بيع بدأ قبل مغادرة الشاشة أو تحديث الصفحة.
+  const [draft] = useState(() => loadPosDraft(userId));
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   // النص الذي تخص النتائج المعروضة (قد يختلف عمّا يُكتب الآن أثناء التأخير).
   const [resultsQuery, setResultsQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [searchNotice, setSearchNotice] = useState('');
-  const [cart, setCart] = useState([]);
+  const [searchNotice, setSearchNotice] = useState(() => draftNotice(draft));
+  const [cart, setCart] = useState(draft?.cart ?? []);
   const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState('');
-  const [customer, setCustomer] = useState(null);
-  const [payment, setPayment] = useState(EMPTY_PAYMENT);
+  const [customer, setCustomer] = useState(draft?.customer ?? null);
+  const [payment, setPayment] = useState(() => ({ ...EMPTY_PAYMENT, ...draft?.payment }));
   // المبلغ المستلم وصورة الإشعار لا يدخلان في طلب البيع، فلا يغيّران مفتاحه.
   const [tendered, setTendered] = useState('');
   const [proofFile, setProofFile] = useState(null);
@@ -64,7 +77,8 @@ export default function POS() {
   const printSeqRef = useRef(0);
   // مفتاح عملية البيع الحالية: يبقى ثابتاً عبر إعادة المحاولة، ويتجدد مع أي
   // تغيير في محتوى البيع أو بعد نجاحه.
-  const checkoutKeyRef = useRef(null);
+  const checkoutKeyRef = useRef(draft?.checkoutKey ?? null);
+  const keyedContentRef = useRef(null);
   const customerId = customer?.id ?? null;
 
   // Focus search on mount
@@ -79,9 +93,51 @@ export default function POS() {
 
   // محتوى بيع مختلف = عملية جديدة بمفتاح جديد؛ إعادة استخدام المفتاح القديم
   // بمحتوى مختلف يرفضها الخادم. `payment` يضم كل ما يُرسل من حقول الدفع.
-  useEffect(() => {
+  // useLayoutEffect لا useEffect: المؤجل قد يعمل بعد ضغط «إتمام البيع» مباشرة فيمحو
+  // مفتاح طلب أُرسل للتو، فتُنشأ فاتورة ثانية عند الإعادة.
+  useLayoutEffect(() => {
+    const previous = keyedContentRef.current;
+    keyedContentRef.current = { cart, payment, customerId };
+    // أول تشغيل ليس تغييراً: مفتاح مستعاد من بيع لم يُعرف ردّه يبقى كما هو.
+    if (!previous || (previous.cart === cart && previous.payment === payment && previous.customerId === customerId)) return;
     checkoutKeyRef.current = null;
   }, [cart, payment, customerId]);
+
+  useLayoutEffect(() => {
+    savePosDraft(userId, { cart, customer, payment, checkoutKey: checkoutKeyRef.current });
+  }, [userId, cart, customer, payment]);
+
+  const refreshCartPrices = useCallback(async (items, { background = false } = {}) => {
+    const fresh = await Promise.all(
+      items.map((item) =>
+        api.get(`spare-parts/${item.id}/`).then((res) => res.data).catch(() => null)
+      )
+    );
+    // بدأ إرسال البيع أثناء التحديث: تغيير السلة الآن يبدّل مفتاحه فتتكرر الفاتورة
+    // إن ضاع الرد. اختلاف السعر يرفضه الخادم (409) فتُحدَّث السلة حينها.
+    if (background && checkoutKeyRef.current) return;
+    const byId = new Map(fresh.filter(Boolean).map((part) => [part.id, part]));
+    setCart((prev) =>
+      prev.map((item) => {
+        const part = byId.get(item.id);
+        return part
+          ? { ...item, selling_price: part.selling_price, stock_quantity: part.stock_quantity }
+          : item;
+      })
+    );
+  }, []);
+
+  // السلة المستعادة قد تكون قديمة: أسعارها ومخزونها وخصم العميل تُحدَّث من الخادم.
+  // إلا بيعاً لم يُعرف ردّه، فأي تغيير فيه يجعله عملية جديدة.
+  useEffect(() => {
+    if (!draft || draft.checkoutKey) return;
+    refreshCartPrices(draft.cart, { background: true });
+    if (draft.customer) {
+      api.get(`customers/${draft.customer.id}/`)
+        .then(({ data }) => setCustomer((prev) => (prev?.id === data.id ? { ...prev, ...data } : prev)))
+        .catch(() => {});
+    }
+  }, [draft, refreshCartPrices]);
 
   // حسابات المحل البنكية لاختيار الحساب المحوَّل إليه؛ بدونها يُكتب اسم البنك.
   useEffect(() => {
@@ -291,23 +347,6 @@ export default function POS() {
     }
   }, []);
 
-  const refreshCartPrices = async () => {
-    const fresh = await Promise.all(
-      cart.map((item) =>
-        api.get(`spare-parts/${item.id}/`).then((res) => res.data).catch(() => null)
-      )
-    );
-    const byId = new Map(fresh.filter(Boolean).map((part) => [part.id, part]));
-    setCart((prev) =>
-      prev.map((item) => {
-        const part = byId.get(item.id);
-        return part
-          ? { ...item, selling_price: part.selling_price, stock_quantity: part.stock_quantity }
-          : item;
-      })
-    );
-  };
-
   // Checkout
   const handleCheckout = async () => {
     if (cart.length === 0 || checkingOut) return;
@@ -330,17 +369,22 @@ export default function POS() {
     const proof = payment.mode === 'bank' || payment.mode === 'mixed' ? proofFile : null;
 
     let response;
+    let checkoutKey;
     try {
       if (!checkoutKeyRef.current) {
         checkoutKeyRef.current = createIdempotencyKey();
       }
+      checkoutKey = checkoutKeyRef.current;
+      savePosDraft(userId, { cart, customer, payment, checkoutKey });
       response = await api.post('invoices/', payload, {
-        headers: { 'Idempotency-Key': checkoutKeyRef.current },
+        headers: { 'Idempotency-Key': checkoutKey },
       });
     } catch (err) {
+      // رفض صريح (4xx): لم تُسجَّل فاتورة. غيره (انقطاع، 5xx) يبقى مجهول النتيجة.
+      if (err.response?.status >= 400 && err.response.status < 500) settlePosDraft(checkoutKey, { sold: false });
       if (err.response?.status === 409 && err.response.data?.total !== undefined) {
         // سعر تغيّر أثناء البيع: نحدّث أسعار السلة ليراجعها الكاشير قبل القبض.
-        await refreshCartPrices();
+        await refreshCartPrices(cart);
         setError(`${apiErrorMessage(err)} تم تحديث أسعار السلة.`);
         setCheckingOut(false);
         return;
@@ -351,6 +395,8 @@ export default function POS() {
       return;
     }
 
+    // يعمل حتى إن غادر الكاشير الشاشة قبل وصول الرد.
+    settlePosDraft(checkoutKey, { sold: true });
     checkoutKeyRef.current = null;
     const invoice = response.data;
     const serverTotalCents = toCents(invoice.total_amount);
@@ -445,7 +491,7 @@ export default function POS() {
             onKeyDown={handleSearchKeyDown}
             enterKeyHint="search"
             className="w-full pr-12 pl-4 py-4 rounded-2xl bg-surface-900/70 border border-white/10 text-white
-              text-lg placeholder-surface-500 focus:border-primary-500 transition-all duration-200"
+              text-lg placeholder-surface-400 focus:border-primary-500 transition-all duration-200"
             placeholder="ابحث بالاسم أو رقم القطعة، أو امسح الباركود..."
             autoComplete="off"
           />
@@ -536,12 +582,12 @@ export default function POS() {
               );
             })
           ) : searchQuery.trim() && !searching ? (
-            <div className="flex flex-col items-center justify-center py-20 text-surface-500 text-center">
+            <div className="flex flex-col items-center justify-center py-20 text-surface-400 text-center">
               <Package className="w-12 h-12 mb-3 opacity-40" />
               <p>لا توجد قطع متوفرة في المخزون تطابق «{resultsQuery || searchQuery.trim()}»</p>
             </div>
           ) : !searchQuery.trim() ? (
-            <div className="flex flex-col items-center justify-center py-20 text-surface-500 text-center">
+            <div className="flex flex-col items-center justify-center py-20 text-surface-400 text-center">
               <Search className="w-12 h-12 mb-3 opacity-30" />
               <p className="text-lg">ابدأ بالبحث عن قطع الغيار</p>
               <p className="text-sm mt-1">اكتب اسم القطعة أو رقمها، أو امسح الباركود مباشرة</p>
@@ -627,7 +673,7 @@ export default function POS() {
                         )}
                         <span className="whitespace-nowrap">
                           {line.unitCents !== line.originalUnitCents && (
-                            <s className="text-surface-500 ml-1">{money(line.originalUnitCents)}</s>
+                            <s className="text-surface-400 ml-1">{money(line.originalUnitCents)}</s>
                           )}
                           {money(line.unitCents)} × {item.quantity}
                         </span>
@@ -671,7 +717,7 @@ export default function POS() {
                         onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name} من السلة`}
                         className="col-start-3 row-start-2 @sm:col-start-4 @sm:row-start-1 @sm:row-span-2 justify-self-end
-                          w-8 h-8 rounded-lg flex items-center justify-center text-surface-500
+                          w-8 h-8 rounded-lg flex items-center justify-center text-surface-400
                           hover:text-danger-400 hover:bg-danger-500/10 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -682,7 +728,7 @@ export default function POS() {
               </ul>
             </div>
           ) : !completedSale ? (
-            <div className="flex-1 flex flex-col items-center justify-center py-12 text-surface-500">
+            <div className="flex-1 flex flex-col items-center justify-center py-12 text-surface-400">
               <ReceiptIcon className="w-10 h-10 mb-3 opacity-30" />
               <p className="text-sm">السلة فارغة</p>
             </div>

@@ -55,7 +55,7 @@ export default function CashBoxPanel({
           ) : (
             <label htmlFor="opening-cash" className="text-surface-300">
               نقد بداية اليوم
-              <span className="block text-[11px] text-surface-500">
+              <span className="block text-[11px] text-surface-400">
                 الافتراضي: النقد المعدود في آخر إقفال، مع حركة الأيام غير المُقفلة بعده. عدّله إن تغيّر الدرج.
               </span>
             </label>

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import api from '../../api/axios';
+import { AuthContext } from '../../context/authContext';
 import POS from '../../pages/POS';
 
 vi.mock('../../api/axios', () => ({
@@ -169,5 +170,124 @@ describe('صفحة نقطة البيع', () => {
     fireEvent.click(screen.getByRole('button', { name: 'آجل' }));
     expect(screen.getByText(/غير مسموح له بالبيع الآجل/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /إتمام البيع/ })).toBeDisabled();
+  });
+});
+
+describe('مسودة البيع', () => {
+  const asUser = (id) => (
+    <AuthContext.Provider value={{ user: { id } }}><POS /></AuthContext.Provider>
+  );
+  const cartItem = () => screen.findByRole('heading', { name: 'فلتر زيت' });
+  const pay = () => fireEvent.click(screen.getByRole('button', { name: /إتمام البيع/ }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockApi();
+  });
+
+  async function startSale() {
+    const view = render(asUser(1));
+    await scan('OF-100');
+    await cartItem();
+    return view;
+  }
+
+  it('مغادرة الشاشة والعودة إليها تُبقي السلة مع تنبيه', async () => {
+    const { unmount } = await startSale();
+    unmount();
+    render(asUser(1));
+    expect(await cartItem()).toBeInTheDocument();
+    expect(screen.getByText(/استُعيدت سلة بيع لم يكتمل/)).toBeInTheDocument();
+  });
+
+  it('سلة كاشير لا تظهر لكاشير آخر على الجهاز نفسه', async () => {
+    const { unmount } = await startSale();
+    unmount();
+    render(asUser(2));
+    expect(await screen.findByText('السلة فارغة')).toBeInTheDocument();
+  });
+
+  it('بعد اكتمال البيع لا تعود السلة', async () => {
+    api.post.mockResolvedValue({ status: 201, data: INVOICE });
+    const { unmount } = await startSale();
+    pay();
+    await screen.findByText(/فاتورة رقم #42/);
+    unmount();
+    render(asUser(1));
+    expect(await screen.findByText('السلة فارغة')).toBeInTheDocument();
+  });
+
+  it('بيع انقطع ردّه ثم غادر الكاشير: الإعادة بالمفتاح نفسه فلا تتكرر الفاتورة', async () => {
+    api.post.mockRejectedValueOnce(new Error('Network Error'));
+    const { unmount } = await startSale();
+    pay();
+    await screen.findByRole('alert');
+    unmount();
+
+    api.post.mockResolvedValue({ status: 200, data: INVOICE });
+    render(asUser(1));
+    expect(await screen.findByText(/لم يصل رد الخادم/)).toBeInTheDocument();
+    pay();
+    await screen.findByText(/فاتورة رقم #42/);
+    const [first, second] = api.post.mock.calls;
+    expect(second[2].headers['Idempotency-Key']).toBe(first[2].headers['Idempotency-Key']);
+    expect(second[1]).toEqual(first[1]);
+  });
+
+  it('رد النجاح يمسح المسودة حتى إن وصل بعد مغادرة الشاشة', async () => {
+    let respond;
+    api.post.mockReturnValue(new Promise((resolve) => { respond = resolve; }));
+    const { unmount } = await startSale();
+    pay();
+    unmount();
+    expect(sessionStorage).toHaveLength(1);
+    respond({ status: 201, data: INVOICE });
+    await vi.waitFor(() => expect(sessionStorage).toHaveLength(0));
+  });
+
+  it('رفض صريح من الخادم لا يُعرض لاحقاً كبيع مجهول النتيجة', async () => {
+    api.post.mockRejectedValue({ response: { status: 400, data: { detail: 'المخزون لا يكفي.' } } });
+    const { unmount } = await startSale();
+    pay();
+    await screen.findByText('المخزون لا يكفي.');
+    unmount();
+    render(asUser(1));
+    expect(await screen.findByText(/استُعيدت سلة بيع لم يكتمل/)).toBeInTheDocument();
+  });
+
+  it('تحديث أسعار السلة المستعادة لا يغيّر مفتاح بيع أُرسل قبل وصوله', async () => {
+    const { unmount } = await startSale();
+    unmount();
+    let finishRefresh;
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url, config) => (
+      url === 'spare-parts/7/' ? new Promise((resolve) => { finishRefresh = resolve; }) : base(url, config)
+    ));
+    api.post.mockRejectedValueOnce(new Error('Network Error'));
+    render(asUser(1));
+    await cartItem();
+    pay();
+    await screen.findByRole('alert');
+    await act(async () => finishRefresh({ data: { ...PART, selling_price: '30.00' } }));
+    api.post.mockResolvedValue({ status: 200, data: INVOICE });
+    pay();
+    await screen.findByText(/فاتورة رقم #42/);
+    const [first, second] = api.post.mock.calls;
+    expect(second[2].headers['Idempotency-Key']).toBe(first[2].headers['Idempotency-Key']);
+  });
+
+  it('السلة المستعادة تأخذ السعر الحالي من الخادم', async () => {
+    const { unmount } = await startSale();
+    unmount();
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url, config) => (
+      url === 'spare-parts/7/' ? Promise.resolve({ data: { ...PART, selling_price: '30.00' } }) : base(url, config)
+    ));
+    api.post.mockResolvedValue({ status: 201, data: INVOICE });
+    render(asUser(1));
+    await screen.findAllByText(/٣٠٫٠٠/);
+    pay();
+    await screen.findByText(/فاتورة رقم #42/);
+    expect(api.post.mock.calls[0][1].expected_total).toBe('30.00');
   });
 });

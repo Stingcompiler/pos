@@ -4,7 +4,7 @@ import { lineDifference, parseCountInput } from './stockMath';
 
 /** الفرق بلون: أخضر زيادة، أحمر نقص، رمادي بلا فرق. */
 function DifferenceCell({ value }) {
-  if (value === null) return <span className="text-surface-500">—</span>;
+  if (value === null) return <span className="text-surface-400">—</span>;
   if (value === 0) return <span className="text-surface-400 tabular-nums">0</span>;
   return (
     <span className={`font-bold tabular-nums ${value > 0 ? 'text-success-400' : 'text-danger-400'}`} dir="ltr">

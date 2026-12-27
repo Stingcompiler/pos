@@ -101,7 +101,7 @@ export default function PartPicker({ countedByPart, onSet, disabled }) {
             disabled={disabled}
             autoComplete="off"
             placeholder="اسم القطعة، رقمها، أو السيارة…"
-            className="w-full px-3 py-2 pr-9 rounded-xl bg-surface-900 border border-white/10 text-white text-sm h-10 focus:border-primary-500 placeholder-surface-500 disabled:opacity-50"
+            className="w-full px-3 py-2 pr-9 rounded-xl bg-surface-900 border border-white/10 text-white text-sm h-10 focus:border-primary-500 placeholder-surface-400 disabled:opacity-50"
           />
           <Search className="absolute right-3 top-3 w-4 h-4 text-surface-400" aria-hidden="true" />
         </div>
@@ -169,7 +169,7 @@ export default function PartPicker({ countedByPart, onSet, disabled }) {
                 <button type="button" onClick={() => runSearch(query.trim())} className="underline cursor-pointer">إعادة المحاولة</button>
               </div>
             ) : results.length === 0 ? (
-              <p className="p-3 text-xs text-surface-500 flex items-center gap-2">
+              <p className="p-3 text-xs text-surface-400 flex items-center gap-2">
                 <PackageSearch className="w-4 h-4" aria-hidden="true" /> لا توجد قطع مطابقة.
               </p>
             ) : (

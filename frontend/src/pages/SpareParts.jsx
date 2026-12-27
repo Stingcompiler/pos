@@ -340,7 +340,7 @@ export default function SpareParts() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="w-full pr-12 pl-4 py-3 rounded-xl bg-surface-900/50 border border-white/10 text-white
-              placeholder-surface-500 focus:border-primary-500 transition-colors text-sm"
+              placeholder-surface-400 focus:border-primary-500 transition-colors text-sm"
             placeholder="ابحث بالاسم أو الاسم الدارج أو رقم القطعة أو الرقم الأصلي أو السيارة..."
           />
         </div>
@@ -567,7 +567,7 @@ export default function SpareParts() {
                 </tr>
               ) : parts.length === 0 ? (
                 <tr>
-                  <td colSpan={columnCount} className="py-12 text-center text-surface-500">
+                  <td colSpan={columnCount} className="py-12 text-center text-surface-400">
                     {filtersActive ? 'لا توجد قطع مطابقة للبحث أو التصفية.' : 'لا توجد قطع غيار مسجّلة بعد.'}
                   </td>
                 </tr>
@@ -594,7 +594,7 @@ export default function SpareParts() {
                           <img src={mediaUrl(part.image)} alt={part.name} className="w-10 h-10 rounded-lg object-cover border border-white/5" />
                         ) : (
                           <div className="w-10 h-10 rounded-lg bg-surface-900 border border-white/5 flex items-center justify-center">
-                            <ImageIcon className="w-5 h-5 text-surface-650" />
+                            <ImageIcon className="w-5 h-5 text-surface-400" />
                           </div>
                         )}
                       </td>
@@ -621,7 +621,7 @@ export default function SpareParts() {
                       <td className="px-5 py-3.5">
                         <div className="text-surface-300 font-mono text-right" dir="ltr">{part.part_number}</div>
                         {part.oem_number && (
-                          <div className="text-[11px] text-surface-500 mt-0.5">
+                          <div className="text-[11px] text-surface-400 mt-0.5">
                             الأصلي: <span className="font-mono" dir="ltr">{part.oem_number}</span>
                           </div>
                         )}
@@ -637,7 +637,7 @@ export default function SpareParts() {
                             {part.supplier_name}
                           </span>
                         ) : (
-                          <span className="text-surface-500 text-xs">-</span>
+                          <span className="text-surface-400 text-xs">-</span>
                         )}
                       </td>
                       <td className="px-5 py-3.5">
@@ -649,7 +649,7 @@ export default function SpareParts() {
                               </span>
                             ))
                           ) : (
-                            <span className="text-surface-500 text-xs">-</span>
+                            <span className="text-surface-400 text-xs">-</span>
                           )}
                         </div>
                       </td>

@@ -113,7 +113,7 @@ function BankFields({ ids, payment, onChange, bankAccounts, bankAccountsFailed, 
             className={inputClass}
           />
           {bankAccountsFailed && (
-            <p className="text-[11px] text-surface-500 mt-1">تعذّر تحميل حسابات المحل البنكية؛ اكتب اسم البنك.</p>
+            <p className="text-[11px] text-surface-400 mt-1">تعذّر تحميل حسابات المحل البنكية؛ اكتب اسم البنك.</p>
           )}
         </div>
       )}
@@ -203,7 +203,7 @@ function CreditSummary({ ids, customer, payment, onChange, totalCents }) {
         ].map(([label, cents, color]) => (
           <div key={label} className="px-1.5 py-1.5 min-w-0 border-s border-surface-700 first:border-s-0">
             <dt className="text-[11px] text-surface-400 truncate">{label}</dt>
-            <dd className={`text-xs font-bold mt-0.5 tabular-nums truncate ${color}`}>{money(cents)}</dd>
+            <dd className={`text-xs font-bold mt-0.5 tabular-nums ${color}`}>{money(cents)}</dd>
           </div>
         ))}
       </dl>

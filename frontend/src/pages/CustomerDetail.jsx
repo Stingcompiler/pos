@@ -39,7 +39,7 @@ function MetricCard({ label, value, tone = 'text-white', hint }) {
     <div className={`glass-card p-4 space-y-1.5 `}>
       <span className="text-xs font-semibold text-surface-400 block">{label}</span>
       <p className={`text-lg font-bold tracking-wide ${tone}`}>{value}</p>
-      {hint && <p className="text-[11px] text-surface-500">{hint}</p>}
+      {hint && <p className="text-[11px] text-surface-400">{hint}</p>}
     </div>
   );
 }
@@ -294,7 +294,7 @@ export default function CustomerDetail() {
           <div className="space-y-3 pt-4 border-t border-white/5 text-sm text-surface-300">
             <div className="flex justify-between items-center py-1">
               <span className="text-surface-400 text-xs flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-surface-500" aria-hidden="true" />
+                <Phone className="w-3.5 h-3.5 text-surface-400" aria-hidden="true" />
                 رقم الهاتف:
               </span>
               <a href={`tel:${customer.phone}`} className="font-semibold text-white font-mono hover:underline" dir="ltr">
@@ -305,7 +305,7 @@ export default function CustomerDetail() {
             {customer.location && (
               <div className="flex justify-between items-start py-1">
                 <span className="text-surface-400 text-xs flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-surface-500" aria-hidden="true" />
+                  <MapPin className="w-3.5 h-3.5 text-surface-400" aria-hidden="true" />
                   العنوان:
                 </span>
                 <span className="font-semibold text-white text-left">{customer.location}</span>
@@ -315,7 +315,7 @@ export default function CustomerDetail() {
             {customer.email && (
               <div className="flex justify-between items-center py-1">
                 <span className="text-surface-400 text-xs flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-surface-500" aria-hidden="true" />
+                  <Mail className="w-3.5 h-3.5 text-surface-400" aria-hidden="true" />
                   البريد الإلكتروني:
                 </span>
                 <a href={`mailto:${customer.email}`} className="font-semibold text-white hover:underline truncate max-w-[150px]">
@@ -385,7 +385,7 @@ export default function CustomerDetail() {
                 <Loader2 className="w-5 h-5 text-primary-500 animate-spin" />
               </div>
             ) : statement.entries.length === 0 ? (
-              <p className="p-8 text-center text-sm text-surface-500">لا توجد حركات آجلة على حساب هذا العميل.</p>
+              <p className="p-8 text-center text-sm text-surface-400">لا توجد حركات آجلة على حساب هذا العميل.</p>
             ) : (
               <div className={`max-h-96 overflow-auto transition-opacity ${statement.loading ? 'opacity-60' : ''}`}>
                 <table className="w-full text-xs min-w-[520px]">
@@ -465,7 +465,7 @@ export default function CustomerDetail() {
                 <Loader2 className="w-5 h-5 text-primary-500 animate-spin" />
               </div>
             ) : invoices.results.length === 0 ? (
-              <p className="p-8 text-center text-sm text-surface-500">لا توجد مبيعات سابقة مسجلة لهذا العميل.</p>
+              <p className="p-8 text-center text-sm text-surface-400">لا توجد مبيعات سابقة مسجلة لهذا العميل.</p>
             ) : (
               <>
                 <div className={`divide-y divide-white/5 transition-opacity ${invoices.loading ? 'opacity-60' : ''}`} aria-busy={invoices.loading}>
@@ -498,8 +498,8 @@ export default function CustomerDetail() {
                           <div className="flex items-center gap-4 shrink-0">
                             <span className="text-base font-bold text-accent-400">{formatCurrency(inv.total_amount)}</span>
                             {expanded
-                              ? <ChevronUp className="w-5 h-5 text-surface-500" aria-hidden="true" />
-                              : <ChevronDown className="w-5 h-5 text-surface-500" aria-hidden="true" />}
+                              ? <ChevronUp className="w-5 h-5 text-surface-400" aria-hidden="true" />
+                              : <ChevronDown className="w-5 h-5 text-surface-400" aria-hidden="true" />}
                           </div>
                         </button>
 

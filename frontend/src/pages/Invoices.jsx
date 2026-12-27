@@ -133,7 +133,7 @@ export default function Invoices() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="رقم الفاتورة، اسم العميل، الهاتف، أو رقم الإشعار..."
-              className="w-full px-4 py-2.5 pr-10 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition placeholder-surface-500 h-11"
+              className="w-full px-4 py-2.5 pr-10 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition placeholder-surface-400 h-11"
             />
             <Search className="absolute right-3.5 bottom-3.5 w-4 h-4 text-surface-400" aria-hidden="true" />
           </div>
@@ -219,7 +219,7 @@ export default function Invoices() {
           <Loader2 className="w-6 h-6 text-primary-500 animate-spin" />
         </div>
       ) : list.results.length === 0 ? (
-        <div className="flex flex-col items-center py-20 text-surface-500 gap-3">
+        <div className="flex flex-col items-center py-20 text-surface-400 gap-3">
           <Receipt className="w-12 h-12 opacity-30" aria-hidden="true" />
           <p>{hasFilters ? 'لا توجد فواتير مطابقة للبحث أو الفلاتر.' : 'لا توجد فواتير بعد.'}</p>
           {hasFilters && (

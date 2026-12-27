@@ -10,7 +10,7 @@ export const TEXTAREA_CLASS =
 
 export const LABEL_CLASS = 'block text-xs font-semibold text-surface-300 mb-1.5';
 
-export const HINT_CLASS = 'mt-1 text-[11px] text-surface-500 leading-relaxed';
+export const HINT_CLASS = 'mt-1 text-[11px] text-surface-400 leading-relaxed';
 
 export const CHECKBOX_CLASS =
   'w-6 h-6 md:w-4 md:h-4 rounded border-white/10 text-primary-600 focus:ring-primary-500/30 bg-surface-950 cursor-pointer';

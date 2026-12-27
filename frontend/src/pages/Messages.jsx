@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Mail, Calendar, Phone, User, Loader2, AlertCircle, Eye, RefreshCw } from 'lucide-react';
+import { Mail, Calendar, Phone, User, Loader2, Eye, RefreshCw } from 'lucide-react';
 import { DATE_LOCALE } from '../utils/dates';
+import { ErrorState } from '../components/cash/PageStates';
+import { apiErrorMessage } from '../utils/api';
 import Pagination from '../components/sales/Pagination';
 import usePagedList from '../hooks/usePagedList';
 
@@ -10,7 +12,6 @@ export default function Messages() {
   const {
     items: messages, count, page, setPage, loading, error: listError, reload: fetchMessages,
   } = usePagedList('contact-messages/', { pageSize: PAGE_SIZE });
-  const error = listError ? 'حدث خطأ أثناء تحميل الرسائل الواردة' : '';
   const [selectedMsg, setSelectedMsg] = useState(null);
 
   const formatDate = (dateStr) => {
@@ -41,23 +42,19 @@ export default function Messages() {
         </button>
       </div>
 
-      {/* Error Alert */}
-      {error && (
-        <div className="flex items-center gap-2 p-4 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm animate-fade-in">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
       {/* Main Content Area */}
       {loading ? (
         <div className="glass-card py-20 flex flex-col items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary-500 animate-spin mb-3" />
           <p className="text-surface-400 text-sm">جاري تحميل رسائل التواصل...</p>
         </div>
+      ) : listError ? (
+        <div className="glass-card">
+          <ErrorState message={apiErrorMessage(listError, 'تعذّر تحميل الرسائل الواردة.')} onRetry={fetchMessages} />
+        </div>
       ) : messages.length === 0 ? (
         <div className="glass-card py-20 flex flex-col items-center justify-center text-center">
-          <Mail className="w-12 h-12 text-surface-600 opacity-30 mb-4" />
+          <Mail className="w-12 h-12 text-surface-400 opacity-30 mb-4" />
           <h3 className="text-lg font-bold text-white">لا توجد رسائل جديدة</h3>
           <p className="text-sm text-surface-400 mt-1">ستظهر هنا أي رسائل يرسلها العملاء من النموذج العام.</p>
         </div>
@@ -88,6 +85,7 @@ export default function Messages() {
                       <td className="px-6 py-4 text-center">
                         <button
                           onClick={() => setSelectedMsg(msg)}
+                          aria-label={`عرض رسالة ${msg.name}`}
                           className="p-2 rounded-lg text-surface-400 hover:text-primary-400 hover:bg-primary-600/10 transition-colors"
                         >
                           <Eye className="w-4 h-4" />
@@ -109,7 +107,7 @@ export default function Messages() {
                     <User className="w-4 h-4 text-primary-400" />
                     <span className="font-semibold text-white text-sm">{msg.name}</span>
                   </div>
-                  <span className="text-[10px] text-surface-500">{formatDate(msg.created_at)}</span>
+                  <span className="text-[10px] text-surface-400">{formatDate(msg.created_at)}</span>
                 </div>
                 <div className="space-y-1.5 text-xs text-surface-300">
                   <p className="flex items-center gap-2">

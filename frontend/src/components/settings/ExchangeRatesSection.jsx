@@ -156,14 +156,14 @@ export default function ExchangeRatesSection({ onRateRecorded }) {
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-xs text-surface-400">{currencyName(code)}</span>
-                    <span className="text-[10px] font-mono text-surface-500" dir="ltr">{code}</span>
+                    <span className="text-[10px] font-mono text-surface-400" dir="ltr">{code}</span>
                   </span>
                   {value ? (
                     <span className="block text-lg font-bold text-white mt-1 font-mono">{formatRate(value)}</span>
                   ) : (
                     <span className="block text-sm text-warning-400 mt-1.5">لم يُسجَّل بعد</span>
                   )}
-                  <span className="block text-[10px] text-surface-500 mt-0.5">جنيه لكل 1 {code}</span>
+                  <span className="block text-[10px] text-surface-400 mt-0.5">جنيه لكل 1 {code}</span>
                 </button>
               );
             })}

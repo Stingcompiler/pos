@@ -111,7 +111,7 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
         </dl>
         {close.notes && (
           <p className="text-xs text-surface-300 bg-surface-900/50 border border-white/5 rounded-xl p-3 whitespace-pre-line">
-            <span className="block text-surface-500 mb-1">ملاحظات</span>
+            <span className="block text-surface-400 mb-1">ملاحظات</span>
             {close.notes}
           </p>
         )}
@@ -127,7 +127,7 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
             إعادة فتح اليوم
           </button>
         ) : (
-          <p className="text-[11px] text-surface-500">إعادة فتح يوم مُقفل من صلاحية المدير.</p>
+          <p className="text-[11px] text-surface-400">إعادة فتح يوم مُقفل من صلاحية المدير.</p>
         )}
       </section>
     );

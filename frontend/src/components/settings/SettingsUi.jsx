@@ -6,7 +6,7 @@ import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
  */
 
 export const INPUT_CLASS =
-  'w-full px-4 py-2.5 rounded-xl bg-surface-950/60 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10 placeholder-surface-600';
+  'w-full px-4 py-2.5 rounded-xl bg-surface-950/60 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10 placeholder-surface-400';
 
 export const LABEL_CLASS = 'block text-sm text-surface-300 mb-2 font-medium';
 

@@ -156,6 +156,14 @@ html {
   font-family: var(--font-sans);
 }
 
+/* عناصر المتصفح نفسها (أيقونة التقويم، القوائم، مربعات الاختيار) بنسختها الداكنة.
+   الأسطح الفاتحة في المتجر تحمل scheme-light، والطباعة تبقى فاتحة. */
+@media screen {
+  html {
+    color-scheme: dark;
+  }
+}
+
 body {
   margin: 0;
   padding: 0;

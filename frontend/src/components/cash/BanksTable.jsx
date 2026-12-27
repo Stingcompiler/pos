@@ -57,7 +57,7 @@ export default function BanksTable({ banks, date }) {
                         مطابقة بالكامل
                       </span>
                     ) : (
-                      <span className="text-surface-500 text-xs">—</span>
+                      <span className="text-surface-400 text-xs">—</span>
                     )}
                     {row.rejected > 0 && (
                       <span className="block mt-1 text-xs text-danger-400">{row.rejected} مرفوض (غير محسوب)</span>

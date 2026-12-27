@@ -98,7 +98,7 @@ export default function ReturnModal({ invoice, onClose, onSuccess }) {
                       <label htmlFor={inputId} className="cursor-pointer">{item.spare_part_name}</label>
                     </td>
                     <td className="py-2 text-center text-surface-300">{item.quantity}</td>
-                    <td className={`py-2 text-center ${max === 0 ? 'text-surface-500' : 'text-surface-200'}`}>
+                    <td className={`py-2 text-center ${max === 0 ? 'text-surface-400' : 'text-surface-200'}`}>
                       {max === 0 ? 'أُرجع بالكامل' : max}
                     </td>
                     <td className="py-2 text-left text-surface-300">{formatCurrency(item.unit_price)}</td>

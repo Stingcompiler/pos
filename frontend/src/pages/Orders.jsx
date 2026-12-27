@@ -7,6 +7,7 @@ import {
 import { DATE_LOCALE } from '../utils/dates';
 import { apiErrorMessage } from '../utils/api';
 import SellOrderModal from '../components/orders/SellOrderModal';
+import { ErrorState } from '../components/cash/PageStates';
 import Pagination from '../components/sales/Pagination';
 import usePagedList from '../hooks/usePagedList';
 import { whatsAppLink } from '../utils/phone';
@@ -26,7 +27,7 @@ const canSell = (order) => order.status === 'pending' || order.status === 'confi
 export default function Orders() {
   const [statusFilter, setStatusFilter] = useState('');
   const {
-    items: orders, setItems: setOrders, count, page, setPage, loading, error: listError,
+    items: orders, setItems: setOrders, count, page, setPage, loading, error: listError, reload,
   } = usePagedList('public-orders/', { pageSize: PAGE_SIZE, params: { status: statusFilter } });
   const [summary, setSummary] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
@@ -122,8 +123,13 @@ export default function Orders() {
     `السلام عليكم يا ${name}، بخصوص طلبك رقم #${orderId} من موقعنا الالكتروني لقطع الغيار...`,
   );
 
-  const counts = summary?.counts || {};
-  const totalRevenue = Number(summary?.completed_total || 0);
+  const retry = () => {
+    reload();
+    loadSummary();
+  };
+
+  // تعذّر الملخص = «—» لا صفر: الصفر يعني أنه لا توجد طلبات فعلاً.
+  const countOf = (status) => (summary ? summary.counts?.[status] ?? 0 : '—');
 
   if (loading && !orders.length && !listError) {
     return (
@@ -165,7 +171,7 @@ export default function Orders() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="glass-card p-5 flex items-center justify-between border border-white/5">
           <div>
-            <p className="text-2xl font-bold text-white mb-1">{counts.pending ?? 0}</p>
+            <p className="text-2xl font-bold text-white mb-1">{countOf('pending')}</p>
             <p className="text-xs text-surface-400">طلبات قيد الانتظار</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-warning-500/10 border border-warning-500/20 flex items-center justify-center text-warning-400">
@@ -175,7 +181,7 @@ export default function Orders() {
 
         <div className="glass-card p-5 flex items-center justify-between border border-white/5">
           <div>
-            <p className="text-2xl font-bold text-white mb-1">{counts.confirmed ?? 0}</p>
+            <p className="text-2xl font-bold text-white mb-1">{countOf('confirmed')}</p>
             <p className="text-xs text-surface-400">مؤكدة بانتظار البيع</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-success-500/10 border border-success-500/20 flex items-center justify-center text-success-400">
@@ -185,7 +191,7 @@ export default function Orders() {
 
         <div className="glass-card p-5 flex items-center justify-between border border-white/5">
           <div>
-            <p className="text-2xl font-bold text-white mb-1">{counts.cancelled ?? 0}</p>
+            <p className="text-2xl font-bold text-white mb-1">{countOf('cancelled')}</p>
             <p className="text-xs text-surface-400">طلبات ملغاة</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-danger-500/10 border border-danger-500/20 flex items-center justify-center text-danger-400">
@@ -195,8 +201,8 @@ export default function Orders() {
 
         <div className="glass-card p-5 flex items-center justify-between border border-white/5">
           <div>
-            <p className="text-lg font-bold text-accent-400 truncate mb-1">
-              {formatCurrency(totalRevenue)}
+            <p className="text-lg font-bold text-accent-400 mb-1">
+              {summary ? formatCurrency(Number(summary.completed_total || 0)) : '—'}
             </p>
             <p className="text-xs text-surface-400">مبيعات الطلبات (بفواتير)</p>
           </div>
@@ -227,14 +233,10 @@ export default function Orders() {
           </label>
         </div>
 
-        {listError && (
-          <div role="alert" className="m-4 p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm">
-            {apiErrorMessage(listError, 'تعذّر تحميل الطلبات.')}
-          </div>
-        )}
-
-        {orders.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 text-center py-16 text-surface-500 text-sm">
+        {listError ? (
+          <ErrorState message={apiErrorMessage(listError, 'تعذّر تحميل الطلبات.')} onRetry={retry} />
+        ) : orders.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 text-center py-16 text-surface-400 text-sm">
             <Inbox className="w-12 h-12 opacity-30" />
             <span>{statusFilter ? 'لا توجد طلبات بهذه الحالة' : 'لا توجد طلبات خارجية واردة حالياً'}</span>
           </div>
@@ -355,7 +357,7 @@ export default function Orders() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-surface-300">
             <div className="space-y-1 bg-surface-950/40 p-4 rounded-xl border border-white/5">
-              <span className="text-[10px] text-surface-500 font-bold block">معلومات العميل</span>
+              <span className="text-[10px] text-surface-400 font-bold block">معلومات العميل</span>
               <p className="font-bold text-white">{selectedOrder.customer_name}</p>
               <p className="font-mono text-xs">{selectedOrder.phone_number}</p>
               <p className="text-xs text-surface-400">{selectedOrder.email || 'بلا بريد الكتروني'}</p>
@@ -363,7 +365,7 @@ export default function Orders() {
             </div>
             
             <div className="space-y-1 bg-surface-950/40 p-4 rounded-xl border border-white/5">
-              <span className="text-[10px] text-surface-500 font-bold block">تاريخ الإرسال والقيمة</span>
+              <span className="text-[10px] text-surface-400 font-bold block">تاريخ الإرسال والقيمة</span>
               <p className="text-xs">{new Date(selectedOrder.created_at).toLocaleString(DATE_LOCALE)}</p>
               <p className="font-extrabold text-accent-400 text-base mt-1">
                 {formatCurrency(selectedOrder.total_amount)}
@@ -372,7 +374,7 @@ export default function Orders() {
 
             <div className="space-y-1 bg-surface-950/40 p-4 rounded-xl border border-white/5 flex flex-col justify-between">
               <div>
-                <span className="text-[10px] text-surface-500 font-bold block">حالة الطلب الحالية</span>
+                <span className="text-[10px] text-surface-400 font-bold block">حالة الطلب الحالية</span>
                 <div className="mt-1">{getStatusBadge(selectedOrder.status)}</div>
               </div>
               <div className="mt-2 flex items-center gap-2">

@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
 import { formatDateTime } from '../cash/format';
 import { EmptyState, ErrorState, InlineAlert, LoadingState, PageHeader } from '../cash/PageStates';
+import ModalShell from '../sales/ModalShell';
 import CountStatusBadge from './CountStatusBadge';
 
 const PAGE_SIZE = 20;
@@ -14,14 +15,6 @@ function NewCountDialog({ onCreated, onClose }) {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === 'Escape' && !saving) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [saving, onClose]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -37,74 +30,53 @@ function NewCountDialog({ onCreated, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-sm animate-fade-in">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="new-count-title"
-        className="w-full max-w-md bg-surface-900 border border-white/10 rounded-2xl p-6 shadow-xl space-y-4"
-      >
-        <div className="flex items-center justify-between border-b border-white/5 pb-3">
-          <h3 id="new-count-title" className="text-lg font-bold text-white flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-primary-400" aria-hidden="true" />
-            جرد جديد
-          </h3>
+    <ModalShell title="جرد جديد" icon={ClipboardList} onClose={onClose} busy={saving} maxWidth="max-w-md">
+      <form onSubmit={submit} className="space-y-4">
+        <div>
+          <label htmlFor="new-count-title-input" className="block text-xs font-semibold text-surface-300 mb-1">العنوان</label>
+          <input
+            id="new-count-title-input"
+            type="text"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            maxLength={255}
+            autoFocus
+            className="w-full px-3 py-2 rounded-xl bg-surface-800 border border-white/10 text-white text-sm focus:border-primary-500 h-10"
+            placeholder="مثلاً: جرد رفوف الفلاتر — أكتوبر"
+          />
+        </div>
+        <div>
+          <label htmlFor="new-count-notes" className="block text-xs font-semibold text-surface-300 mb-1">ملاحظات</label>
+          <textarea
+            id="new-count-notes"
+            rows={3}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-surface-800 border border-white/10 text-white text-sm focus:border-primary-500"
+            placeholder="اختياري: من يعدّ، أي الرفوف…"
+          />
+        </div>
+        {error && <InlineAlert>{error}</InlineAlert>}
+        <div className="flex gap-3 pt-2 border-t border-white/5 justify-end">
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
-            className="text-surface-400 hover:text-white text-lg font-bold cursor-pointer"
+            disabled={saving}
+            className="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-surface-300 text-sm font-semibold transition cursor-pointer"
           >
-            &times;
+            إلغاء
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2 rounded-xl gradient-primary text-white text-sm font-semibold transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+          >
+            {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+            إنشاء وبدء العدّ
           </button>
         </div>
-        <form onSubmit={submit} className="space-y-4">
-          <div>
-            <label htmlFor="new-count-title-input" className="block text-xs font-semibold text-surface-300 mb-1">العنوان</label>
-            <input
-              id="new-count-title-input"
-              type="text"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={255}
-              autoFocus
-              className="w-full px-3 py-2 rounded-xl bg-surface-800 border border-white/10 text-white text-sm focus:border-primary-500 h-10"
-              placeholder="مثلاً: جرد رفوف الفلاتر — أكتوبر"
-            />
-          </div>
-          <div>
-            <label htmlFor="new-count-notes" className="block text-xs font-semibold text-surface-300 mb-1">ملاحظات</label>
-            <textarea
-              id="new-count-notes"
-              rows={3}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-surface-800 border border-white/10 text-white text-sm focus:border-primary-500"
-              placeholder="اختياري: من يعدّ، أي الرفوف…"
-            />
-          </div>
-          {error && <InlineAlert>{error}</InlineAlert>}
-          <div className="flex gap-3 pt-2 border-t border-white/5 justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-surface-300 text-sm font-semibold transition cursor-pointer"
-            >
-              إلغاء
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2 rounded-xl gradient-primary text-white text-sm font-semibold transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              إنشاء وبدء العدّ
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </ModalShell>
   );
 }
 
@@ -197,7 +169,7 @@ export default function StockCountList({ onOpen }) {
                     <tr key={count.id} className="hover:bg-white/[0.02]">
                       <td className="p-3">
                         <span className="block font-semibold text-white">{count.title || `جرد #${count.id}`}</span>
-                        <span className="block text-[11px] text-surface-500 font-mono">#{count.id}</span>
+                        <span className="block text-[11px] text-surface-400 font-mono">#{count.id}</span>
                       </td>
                       <td className="p-3"><CountStatusBadge status={count.status} label={count.status_display} /></td>
                       <td className="p-3 text-center tabular-nums">{count.lines?.length ?? 0}</td>

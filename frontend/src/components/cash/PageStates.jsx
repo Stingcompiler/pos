@@ -57,7 +57,7 @@ export function ErrorState({ message, onRetry, compact = false }) {
 export function EmptyState({ icon = Inbox, title, hint, compact = false, children }) {
   const Icon = icon;
   return (
-    <div className={`flex flex-col items-center justify-center gap-2 text-center text-surface-500 ${compact ? 'py-8' : 'py-16'}`}>
+    <div className={`flex flex-col items-center justify-center gap-2 text-center text-surface-400 ${compact ? 'py-8' : 'py-16'}`}>
       <Icon className="w-10 h-10 opacity-40" aria-hidden="true" />
       <p className="text-sm font-semibold text-surface-300">{title}</p>
       {hint && <p className="text-xs max-w-md">{hint}</p>}

@@ -28,6 +28,7 @@ const RULES = {
   gradient: ['تدرّج لوني على عنصر (bg-gradient-to-*)', /\bbg-gradient-to-/],
   motion: ['حركة مستمرة على عنصر ساكن (animate-pulse/bounce/ping)', /\banimate-(?:pulse|bounce|ping)\b/],
   'hover-scale': ['تكبير عند التحويم يحرّك التخطيط (hover:scale-*)', /\bhover:scale-/],
+  'faint-text': ['نص أبهت من 4.5:1 على الخلفية الداكنة (استعمل surface-400 أو أفتح)', /\b(?:text|placeholder)(?:-|:text-)surface-(?:500|550|600|650)\b/],
   'nested-tile': ['بلاطة داخل كرت (bg-surface-900/50 + حد)', /\brounded-(?:xl|lg) bg-surface-900\/50 border border-white\/5\b/],
 };
 
@@ -35,7 +36,7 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path, out);
-    else if (/\.(jsx|css)$/.test(name) && !/\.test\./.test(name)) out.push(path);
+    else if (/\.(jsx?|css)$/.test(name) && !/\.test\./.test(name)) out.push(path);
   }
   return out;
 }

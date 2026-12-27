@@ -143,7 +143,7 @@ export default function LandingPage() {
   const visibleCars = showAllCars ? carModels : carModels.slice(0, PREVIEW_COUNT);
 
   return (
-    <div className="min-h-screen bg-gray-50 text-slate-800 relative overflow-hidden select-none font-sans" dir="rtl">
+    <div className="min-h-screen scheme-light bg-gray-50 text-slate-800 relative overflow-hidden select-none font-sans" dir="rtl">
       {/* Background Gradients */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute top-0 right-1/4 w-80 h-80 rounded-full bg-dal-sky/5 blur-[120px] md:w-[600px] md:h-[600px]" />
@@ -164,9 +164,9 @@ export default function LandingPage() {
           </div>
 
           {/* Desktop Nav Links (Visible on tablet/desktop) */}
-          <nav className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-semibold text-dal-silver">
+          <nav className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-semibold text-surface-300">
             <a href="#hero" className="hover:text-white transition-colors duration-200">الرئيسية</a>
-            <a href="/shop" onClick={(e) => { e.preventDefault(); navigate('/shop'); }} className="text-dal-sky hover:text-white font-bold transition-colors duration-200">تصفح المخزون</a>
+            <a href="/shop" onClick={(e) => { e.preventDefault(); navigate('/shop'); }} className="text-primary-400 hover:text-white font-bold transition-colors duration-200">تصفح المخزون</a>
             <a href="#categories" className="hover:text-white transition-colors duration-200">الأقسام</a>
             <a href="#vehicles" className="hover:text-white transition-colors duration-200">السيارات المدعومة</a>
             <a href="#featured" className="hover:text-white transition-colors duration-200">القطع المميزة</a>
@@ -186,6 +186,8 @@ export default function LandingPage() {
             {/* Mobile Menu Toggle Button (Hidden on tablet/desktop) */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+              aria-expanded={mobileMenuOpen}
               className="md:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-all h-10 w-10 flex items-center justify-center cursor-pointer"
             >
               {mobileMenuOpen ? <Icons.X className="w-5 h-5" /> : <Icons.Menu className="w-5 h-5" />}
@@ -195,9 +197,9 @@ export default function LandingPage() {
 
         {/* Mobile Slide-down Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden mx-4 mt-3 p-4 bg-dal-dark/95 backdrop-blur-md rounded-2xl border border-white/5 flex flex-col gap-4 text-sm font-medium animate-scale-in text-dal-silver">
+          <div className="md:hidden mx-4 mt-3 p-4 bg-dal-dark/95 backdrop-blur-md rounded-2xl border border-white/5 flex flex-col gap-4 text-sm font-medium animate-scale-in text-surface-300">
             <a href="#hero" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl hover:text-white hover:bg-white/5 transition-colors">الرئيسية</a>
-            <a href="/shop" onClick={(e) => { e.preventDefault(); setMobileMenuOpen(false); navigate('/shop'); }} className="px-3 py-2 rounded-xl text-dal-sky font-bold hover:text-white hover:bg-white/5 transition-colors">تصفح المخزون</a>
+            <a href="/shop" onClick={(e) => { e.preventDefault(); setMobileMenuOpen(false); navigate('/shop'); }} className="px-3 py-2 rounded-xl text-primary-400 font-bold hover:text-white hover:bg-white/5 transition-colors">تصفح المخزون</a>
             <a href="#categories" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl hover:text-white hover:bg-white/5 transition-colors">الأقسام</a>
             <a href="#vehicles" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl hover:text-white hover:bg-white/5 transition-colors">السيارات المدعومة</a>
             <a href="#featured" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-xl hover:text-white hover:bg-white/5 transition-colors">القطع المميزة</a>
@@ -221,7 +223,7 @@ export default function LandingPage() {
           <div
             className="animate-fade-in flex-1 flex flex-col items-center md:items-start text-center md:text-right space-y-6"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dal-sky/10 border border-dal-sky/25 text-dal-sky text-xs font-semibold animate-pulse">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dal-sky/10 border border-dal-sky/25 text-primary-400 text-xs font-semibold animate-pulse">
               <Icons.CheckCircle className="w-3.5 h-3.5" />
               قطع غيار بدرجات جودة واضحة
             </div>
@@ -259,7 +261,7 @@ export default function LandingPage() {
               <BrandMark className="w-16 h-16 rounded-2xl ring-1 ring-white/10 shadow-lg" />
               <h3 className="text-lg font-black text-white">{settings.site_name}</h3>
               <p className="text-xs text-slate-350 leading-relaxed">تجد معنا قطع غيار المحركات والفرامل والكهرباء والتعليق، مع حالة كل قطعة واضحة قبل الشراء.</p>
-              <div className="flex items-center gap-2 text-xs text-dal-sky font-bold">
+              <div className="flex items-center gap-2 text-xs text-primary-400 font-bold">
                 <Icons.ShieldCheck className="w-4 h-4" />
                 أصلي · تجاري · مستعمل
               </div>
@@ -563,7 +565,7 @@ export default function LandingPage() {
                       required
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-dal-dark text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors h-10 outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-dal-dark placeholder-gray-500 text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors h-10 outline-none"
                       placeholder="اسمك الكامل"
                     />
                   </div>
@@ -574,7 +576,7 @@ export default function LandingPage() {
                       required
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-dal-dark text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors h-10 outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-dal-dark placeholder-gray-500 text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors h-10 outline-none"
                       placeholder="name@example.com"
                       dir="ltr"
                     />
@@ -587,7 +589,7 @@ export default function LandingPage() {
                      type="text"
                      value={form.phone}
                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                     className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-dal-dark text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors h-10 outline-none"
+                     className="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-dal-dark placeholder-gray-500 text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors h-10 outline-none"
                      placeholder="رقم الجوال أو الواتساب"
                      dir="ltr"
                   />
@@ -600,7 +602,7 @@ export default function LandingPage() {
                     required
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-dal-dark text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-dal-dark placeholder-gray-500 text-xs focus:border-dal-sky focus:ring-1 focus:ring-dal-sky transition-colors outline-none"
                     placeholder="اكتب نوع وموديل سيارتك والقطعة المطلوبة وسنرد عليك فوراً..."
                   />
                 </div>
@@ -637,7 +639,7 @@ export default function LandingPage() {
             <BrandMark className="w-7 h-7 rounded-lg ring-1 ring-white/10" />
             <span className="font-bold text-white text-sm tracking-tight">{settings.site_name}</span>
           </div>
-          <p className="text-xs text-dal-silver">
+          <p className="text-xs text-surface-300">
             جميع الحقوق محفوظة © {new Date().getFullYear()} {settings.site_name}
           </p>
         
@@ -670,10 +672,10 @@ export default function LandingPage() {
               {/* Header */}
               <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-dal-dark text-white">
                 <div className="flex items-center gap-2">
-                  <Icons.ShoppingCart className="w-5 h-5 text-dal-sky" />
+                  <Icons.ShoppingCart className="w-5 h-5 text-primary-400" />
                   <h3 className="font-extrabold text-sm md:text-base">سلة التسوق ({cartCount})</h3>
                 </div>
-                <button onClick={() => setCartOpen(false)} className="text-gray-400 hover:text-white cursor-pointer">
+                <button onClick={() => setCartOpen(false)} aria-label="إغلاق السلة" className="text-gray-400 hover:text-white cursor-pointer">
                   <Icons.X className="w-5 h-5" />
                 </button>
               </div>
