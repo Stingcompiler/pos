@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../api/axios';
 import { mediaUrl } from '../api/media';
 import { useAuth } from '../context/useAuth';
+import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage, downloadFile, fetchAllPages, localDateString } from '../utils/api';
 import { formatCurrency } from '../utils/currency';
 import PartFormModal from '../components/parts/PartFormModal';
@@ -176,7 +177,12 @@ export default function SpareParts() {
   };
 
   const handleDelete = async (part) => {
-    if (!window.confirm(`هل أنت متأكد من حذف «${part.name}»؟`)) return;
+    const confirmed = await confirmAction({
+      title: `حذف «${part.name}»؟`,
+      message: 'لا يمكن التراجع عن الحذف.',
+      confirmLabel: 'حذف القطعة',
+    });
+    if (!confirmed) return;
     try {
       await api.delete(`spare-parts/${part.id}/`);
       setSelected((prev) => {

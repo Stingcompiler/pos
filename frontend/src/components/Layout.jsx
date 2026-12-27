@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import { getPublicSettings } from '../utils/publicSettings';
+import ConfirmHost from './ConfirmHost';
 import Sidebar from './Sidebar';
 import NotificationBadge from './NotificationBadge';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -65,6 +66,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-surface-950 flex">
+      <ConfirmHost />
       {/* Sidebar Navigation */}
       <div className="no-print">
         <Sidebar

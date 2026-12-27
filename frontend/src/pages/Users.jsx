@@ -6,7 +6,9 @@ import ModalShell from '../components/sales/ModalShell';
 import Pagination from '../components/sales/Pagination';
 import { useAuth } from '../context/useAuth';
 import usePagedList from '../hooks/usePagedList';
+import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage } from '../utils/api';
+import Form, { FieldError } from '../components/Form';
 
 const PAGE_SIZE = 25;
 const EMPTY_FORM = { username: '', password: '', first_name: '', last_name: '', email: '', role: 'employee' };
@@ -55,7 +57,7 @@ export default function Users() {
   };
 
   const runAction = async (question, request, fallback) => {
-    if (question && !confirm(question)) return;
+    if (question && !(await confirmAction(question))) return;
     setPageError('');
     try {
       await request();
@@ -66,13 +68,17 @@ export default function Users() {
   };
 
   const toggleActive = (target) => runAction(
-    target.is_active ? `تعطيل حساب ${target.username}؟ سيخرج من النظام فوراً ولن يستطيع الدخول. فواتيره تبقى كما هي.` : '',
+    target.is_active ? {
+      title: `تعطيل حساب ${target.username}؟`,
+      message: 'سيخرج من النظام فوراً ولن يستطيع الدخول. فواتيره تبقى كما هي.',
+      confirmLabel: 'تعطيل الحساب',
+    } : null,
     () => api.patch(`users/${target.id}/`, { is_active: !target.is_active }),
     'تعذّر تغيير حالة الحساب.',
   );
 
   const handleDelete = (target) => runAction(
-    `حذف المستخدم ${target.username} نهائياً؟`,
+    { title: `حذف المستخدم ${target.username} نهائياً؟`, message: 'لا يمكن التراجع عن الحذف.', confirmLabel: 'حذف المستخدم' },
     () => api.delete(`users/${target.id}/`),
     'تعذّر حذف المستخدم.',
   );
@@ -132,13 +138,14 @@ export default function Users() {
       {showModal && (
         <ModalShell title={editing ? `تعديل ${editing.username}` : 'مستخدم جديد'} onClose={() => setShowModal(false)} busy={saving} maxWidth="max-w-md" closeOnBackdrop>
             {error && <div role="alert" className="p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm">{error}</div>}
-            <form onSubmit={handleSave} className="space-y-4">
+            <Form onSubmit={handleSave} className="space-y-4">
               {!editing && (
-                <div><label htmlFor="user-field-1" className="block text-sm text-surface-300 mb-1.5">اسم المستخدم *</label><input id="user-field-1" type="text" required value={form.username} onChange={e=>setForm({...form,username:e.target.value})} autoFocus className={INPUT_CLASS} dir="ltr" /></div>
+                <div><label htmlFor="user-field-1" className="block text-sm text-surface-300 mb-1.5">اسم المستخدم *</label><input id="user-field-1" type="text" required value={form.username} onChange={e=>setForm({...form,username:e.target.value})} autoFocus className={INPUT_CLASS} dir="ltr" /><FieldError field="user-field-1" /></div>
               )}
               <div>
                 <label htmlFor="user-field-2" className="block text-sm text-surface-300 mb-1.5">{editing ? 'كلمة مرور جديدة' : 'كلمة المرور *'}</label>
                 <input id="user-field-2" type="password" autoComplete="new-password" required={!editing} minLength={8} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} aria-describedby={editing ? 'user-password-hint' : undefined} className={INPUT_CLASS} dir="ltr" />
+                <FieldError field="user-field-2" />
                 {editing && (
                   <p id="user-password-hint" className="mt-1 text-xs text-surface-400">
                     اتركها فارغة إن لم ترد تغييرها. تغييرها يُخرج {editing.id === me?.id ? 'حسابك' : 'المستخدم'} من كل الأجهزة.
@@ -151,7 +158,7 @@ export default function Users() {
                 <button type="button" onClick={()=>setShowModal(false)} className="px-4 py-2.5 rounded-xl bg-surface-800 text-surface-300 text-sm hover:bg-surface-700 transition-colors">إلغاء</button>
                 <button type="submit" disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-xl gradient-primary text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-all">{saving?<Loader2 className="w-4 h-4 animate-spin" />:<Save className="w-4 h-4" />} حفظ</button>
               </div>
-            </form>
+            </Form>
         </ModalShell>
       )}
     </div>

@@ -6,6 +6,7 @@ import {
   Edit2, Trash2, Loader2, AlertCircle, RefreshCw, X, CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage } from '../utils/api';
 import { formatCurrencyCompact as formatCurrency } from '../utils/currency';
 import Pagination from '../components/sales/Pagination';
@@ -15,6 +16,7 @@ import { whatsAppLink } from '../utils/phone';
 import {
   CUSTOMER_TYPE_OPTIONS, CUSTOMER_TYPE_STYLES, cleanParams, isPrivilegedRole, normalizeList, toCents,
 } from '../components/sales/salesUtils';
+import Form, { FieldError } from '../components/Form';
 
 const PAGE_SIZE = 24;
 
@@ -174,7 +176,12 @@ export default function Customers() {
   };
 
   const handleDelete = async (cust) => {
-    if (!window.confirm(`هل أنت متأكد من رغبتك في حذف العميل "${cust.name}"؟ لا يمكن التراجع عن هذا الإجراء.`)) return;
+    const confirmed = await confirmAction({
+      title: `حذف العميل «${cust.name}»؟`,
+      message: 'لا يمكن التراجع عن الحذف.',
+      confirmLabel: 'حذف العميل',
+    });
+    if (!confirmed) return;
     try {
       await api.delete(`customers/${cust.id}/`);
       setNotice({ type: 'success', text: `تم حذف العميل ${cust.name}.` });
@@ -428,7 +435,7 @@ export default function Customers() {
           busy={saving}
           maxWidth="max-w-md"
         >
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <Form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="customer-name" className="block text-xs font-semibold text-surface-300 mb-1">اسم العميل *</label>
               <input
@@ -440,6 +447,7 @@ export default function Customers() {
                 className={inputClass}
                 placeholder="الاسم الكامل"
               />
+              <FieldError field="customer-name" />
             </div>
             <div>
               <label htmlFor="customer-phone" className="block text-xs font-semibold text-surface-300 mb-1">رقم الهاتف *</label>
@@ -452,6 +460,7 @@ export default function Customers() {
                 className={inputClass}
                 placeholder="رقم الهاتف الأساسي"
               />
+              <FieldError field="customer-phone" />
             </div>
             <div>
               <label htmlFor="customer-location" className="block text-xs font-semibold text-surface-300 mb-1">الموقع (العنوان)</label>
@@ -474,6 +483,7 @@ export default function Customers() {
                 className={inputClass}
                 placeholder="example@domain.com"
               />
+              <FieldError field="customer-email" />
             </div>
             <div>
               <label htmlFor="customer-whatsapp" className="block text-xs font-semibold text-surface-300 mb-1">رقم الواتساب</label>
@@ -520,6 +530,7 @@ export default function Customers() {
                       aria-describedby="customer-discount-hint"
                       dir="ltr"
                     />
+                    <FieldError field="customer-discount" />
                     <p id="customer-discount-hint" className="mt-1 text-[10px] text-surface-400">فارغ = خصم نوعه الافتراضي</p>
                   </div>
                   <div>
@@ -536,6 +547,7 @@ export default function Customers() {
                       aria-describedby="customer-credit-hint"
                       dir="ltr"
                     />
+                    <FieldError field="customer-credit-limit" />
                     <p id="customer-credit-hint" className="mt-1 text-[10px] text-surface-400">0 = لا يُسمح بالبيع الآجل</p>
                   </div>
                 </div>
@@ -566,7 +578,7 @@ export default function Customers() {
                 حفظ البيانات
               </button>
             </div>
-          </form>
+          </Form>
         </ModalShell>
       )}
     </div>

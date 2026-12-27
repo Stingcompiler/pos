@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
+import ModalShell from '../components/sales/ModalShell';
+import confirmAction from '../utils/confirmAction';
 import FileInput from '../components/FileInput';
 import { mediaUrl } from '../api/media';
 import { apiErrorMessage } from '../utils/api';
@@ -11,6 +13,7 @@ import PricingSection from '../components/settings/PricingSection';
 import ExchangeRatesSection from '../components/settings/ExchangeRatesSection';
 import RepricingReview from '../components/settings/RepricingReview';
 import { LoadingBlock, Notice } from '../components/settings/SettingsUi';
+import Form, { FieldError } from '../components/Form';
 import {
   Settings,
   Link2,
@@ -84,6 +87,8 @@ export default function SettingsView() {
   const [contacts, setContacts] = useState([]);
   const [contactsLoading, setContactsLoading] = useState(true);
   const [contactsError, setContactsError] = useState('');
+  const [contactActionError, setContactActionError] = useState('');
+  const [contactFormError, setContactFormError] = useState('');
   const [showContactModal, setShowContactModal] = useState(false);
   const [editingContact, setEditingContact] = useState(null);
   const [contactSaving, setContactSaving] = useState(false);
@@ -186,6 +191,7 @@ export default function SettingsView() {
   // ──── Contact Actions ────
   const openCreateContact = () => {
     setEditingContact(null);
+    setContactFormError('');
     setContactForm({
       platform_name: '',
       value: '',
@@ -197,6 +203,7 @@ export default function SettingsView() {
 
   const openEditContact = (c) => {
     setEditingContact(c);
+    setContactFormError('');
     setContactForm({
       platform_name: c.platform_name,
       value: c.value,
@@ -209,6 +216,7 @@ export default function SettingsView() {
   const saveContact = async (e) => {
     e.preventDefault();
     setContactSaving(true);
+    setContactFormError('');
     try {
       if (editingContact) {
         await api.put(`contact-methods/${editingContact.id}/`, contactForm);
@@ -218,23 +226,30 @@ export default function SettingsView() {
       setShowContactModal(false);
       fetchContacts();
     } catch (err) {
-      alert(apiErrorMessage(err, 'فشل حفظ وسيلة الاتصال'));
+      setContactFormError(apiErrorMessage(err, 'فشل حفظ وسيلة الاتصال'));
     } finally {
       setContactSaving(false);
     }
   };
 
-  const deleteContact = async (id) => {
-    if (!confirm('هل أنت متأكد من حذف وسيلة الاتصال هذه؟')) return;
+  const deleteContact = async (contact) => {
+    const confirmed = await confirmAction({
+      title: `حذف «${contact.platform_name}»؟`,
+      message: 'لن تظهر بعدها لزبائن المتجر. لإخفائها مؤقتاً استخدم زر الإظهار بدل الحذف.',
+      confirmLabel: 'حذف',
+    });
+    if (!confirmed) return;
+    setContactActionError('');
     try {
-      await api.delete(`contact-methods/${id}/`);
+      await api.delete(`contact-methods/${contact.id}/`);
       fetchContacts();
     } catch (err) {
-      alert(apiErrorMessage(err, 'فشل حذف وسيلة الاتصال'));
+      setContactActionError(apiErrorMessage(err, 'فشل حذف وسيلة الاتصال'));
     }
   };
 
   const toggleContactStatus = async (c) => {
+    setContactActionError('');
     try {
       await api.put(`contact-methods/${c.id}/`, {
         ...c,
@@ -242,7 +257,7 @@ export default function SettingsView() {
       });
       fetchContacts();
     } catch (err) {
-      alert(apiErrorMessage(err, 'فشل تغيير حالة وسيلة الاتصال'));
+      setContactActionError(apiErrorMessage(err, 'فشل تغيير حالة وسيلة الاتصال'));
     }
   };
 
@@ -328,7 +343,7 @@ export default function SettingsView() {
                 <p className="text-surface-400 text-sm">جاري تحميل إعدادات الموقع العام...</p>
               </div>
             ) : (
-              <form onSubmit={saveBranding} className="space-y-5 max-w-2xl">
+              <Form onSubmit={saveBranding} className="space-y-5 max-w-2xl">
                 {brandingMsg && (
                   <div className="flex items-center gap-2 p-4 rounded-xl bg-success-500/10 border border-success-500/20 text-success-400 text-sm animate-fade-in">
                     <CheckCircle className="w-5 h-5 flex-shrink-0" />
@@ -354,6 +369,7 @@ export default function SettingsView() {
                       className="w-full px-4 py-2.5 rounded-xl bg-surface-950/60 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10"
                       placeholder="مثال: قطع غيار التميز"
                     />
+                    <FieldError field="branding-site-name" />
                   </div>
                   <div>
                     <label htmlFor="branding-logo" className="block text-sm text-surface-300 mb-2 font-medium">شعار الموقع (صورة الشعار)</label>
@@ -400,6 +416,7 @@ export default function SettingsView() {
                     className="w-full px-4 py-2.5 rounded-xl bg-surface-950/60 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10"
                     placeholder="مثال: نضمن قطع غيار أصلية تدوم طويلاً لسيارتك"
                   />
+                  <FieldError field="branding-hero-title" />
                 </div>
 
                 <div>
@@ -413,6 +430,7 @@ export default function SettingsView() {
                     className="w-full px-4 py-3 rounded-xl bg-surface-950/60 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors"
                     placeholder="اكتب نبذة أو وصفاً مختصراً يظهر تحت العنوان الرئيسي في صفحة الهبوط"
                   />
+                  <FieldError field="branding-hero-subtitle" />
                 </div>
 
                 <div className="flex justify-end pt-2">
@@ -425,7 +443,7 @@ export default function SettingsView() {
                     <span>حفظ تعديلات الهوية</span>
                   </button>
                 </div>
-              </form>
+              </Form>
             )}
           </div>
         )}
@@ -469,6 +487,7 @@ export default function SettingsView() {
               </button>
             </div>
 
+            <Notice>{contactActionError}</Notice>
             {contactsError && (
               <div className="flex items-center gap-2 p-4 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm">
                 <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -534,7 +553,7 @@ export default function SettingsView() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => deleteContact(c.id)}
+                                  onClick={() => deleteContact(c)}
                                   aria-label={`حذف ${c.platform_name}`}
                                   className="p-2 rounded-lg text-surface-400 hover:text-danger-400 hover:bg-danger-500/10 transition-colors"
                                 >
@@ -581,7 +600,7 @@ export default function SettingsView() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteContact(c.id)}
+                          onClick={() => deleteContact(c)}
                           className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl bg-danger-500/10 text-danger-400 text-xs font-semibold hover:bg-danger-500/20 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -599,98 +618,86 @@ export default function SettingsView() {
 
       {/* ──── CRUD Contact Modal Dialog ──── */}
       {showContactModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-md animate-fade-in">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="contact-dialog-title"
-            className="w-full max-w-md glass-card p-6 space-y-5 animate-scale-in"
-          >
-            {/* Modal Title */}
-            <div className="border-b border-white/5 pb-3">
-              <h3 id="contact-dialog-title" className="text-lg font-bold text-white">
-                {editingContact ? 'تعديل وسيلة الاتصال' : 'إضافة وسيلة اتصال جديدة'}
-              </h3>
+        <ModalShell title={editingContact ? 'تعديل وسيلة الاتصال' : 'إضافة وسيلة اتصال جديدة'} onClose={() => setShowContactModal(false)} busy={contactSaving} maxWidth="max-w-md">
+          <Form onSubmit={saveContact} className="space-y-4">
+            <Notice>{contactFormError}</Notice>
+            <div>
+              <label htmlFor="contact-platform" className="block text-sm text-surface-300 mb-1.5">اسم المنصة *</label>
+              <input
+                id="contact-platform"
+                type="text"
+                required
+                value={contactForm.platform_name}
+                onChange={(e) => setContactForm({ ...contactForm, platform_name: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10"
+                placeholder="مثال: رقم الهاتف، بريد المبيعات، فيسبوك..."
+              />
+              <FieldError field="contact-platform" />
             </div>
 
-            {/* Modal Form */}
-            <form onSubmit={saveContact} className="space-y-4">
-              <div>
-                <label htmlFor="contact-platform" className="block text-sm text-surface-300 mb-1.5">اسم المنصة *</label>
-                <input
-                  id="contact-platform"
-                  type="text"
-                  required
-                  value={contactForm.platform_name}
-                  onChange={(e) => setContactForm({ ...contactForm, platform_name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10"
-                  placeholder="مثال: رقم الهاتف، بريد المبيعات، فيسبوك..."
-                />
-              </div>
+            <div>
+              <label htmlFor="contact-value" className="block text-sm text-surface-300 mb-1.5">القيمة / الرابط *</label>
+              <input
+                id="contact-value"
+                type="text"
+                required
+                value={contactForm.value}
+                onChange={(e) => setContactForm({ ...contactForm, value: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10"
+                placeholder="مثال: +249123456789 أو الرابط الإلكتروني للمنصة"
+              />
+              <FieldError field="contact-value" />
+            </div>
 
-              <div>
-                <label htmlFor="contact-value" className="block text-sm text-surface-300 mb-1.5">القيمة / الرابط *</label>
-                <input
-                  id="contact-value"
-                  type="text"
-                  required
-                  value={contactForm.value}
-                  onChange={(e) => setContactForm({ ...contactForm, value: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10"
-                  placeholder="مثال: +249123456789 أو الرابط الإلكتروني للمنصة"
-                />
-              </div>
+            <div>
+              <label htmlFor="contact-icon" className="block text-sm text-surface-300 mb-1.5">أيقونة المنصة *</label>
+              <select
+                id="contact-icon"
+                value={contactForm.icon_name}
+                onChange={(e) => setContactForm({ ...contactForm, icon_name: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10 cursor-pointer"
+              >
+                {availableIcons.map((ico) => (
+                  <option key={ico.value} value={ico.value}>
+                    {ico.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              <div>
-                <label htmlFor="contact-icon" className="block text-sm text-surface-300 mb-1.5">أيقونة المنصة *</label>
-                <select
-                  id="contact-icon"
-                  value={contactForm.icon_name}
-                  onChange={(e) => setContactForm({ ...contactForm, icon_name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-white text-sm focus:border-primary-500 transition-colors h-10 cursor-pointer"
-                >
-                  {availableIcons.map((ico) => (
-                    <option key={ico.value} value={ico.value}>
-                      {ico.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="flex items-center gap-2 pt-1 pb-2">
+              <input
+                type="checkbox"
+                id="contact-active"
+                checked={contactForm.is_active}
+                onChange={(e) => setContactForm({ ...contactForm, is_active: e.target.checked })}
+                className="w-4 h-4 rounded border-white/10 text-primary-600 focus:ring-0 bg-surface-900 cursor-pointer"
+              />
+              <label htmlFor="contact-active" className="text-sm text-surface-300 cursor-pointer select-none">
+                عرض وسيلة الاتصال هذه على الصفحة للجمهور
+              </label>
+            </div>
 
-              <div className="flex items-center gap-2 pt-1 pb-2">
-                <input
-                  type="checkbox"
-                  id="contact-active"
-                  checked={contactForm.is_active}
-                  onChange={(e) => setContactForm({ ...contactForm, is_active: e.target.checked })}
-                  className="w-4 h-4 rounded border-white/10 text-primary-600 focus:ring-0 bg-surface-900 cursor-pointer"
-                />
-                <label htmlFor="contact-active" className="text-sm text-surface-300 cursor-pointer select-none">
-                  عرض وسيلة الاتصال هذه على الصفحة للجمهور
-                </label>
-              </div>
-
-              {/* Modal buttons */}
-              <div className="flex gap-3 pt-2 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={() => setShowContactModal(false)}
-                  className="flex-1 h-10 rounded-xl bg-surface-800 text-surface-300 text-sm hover:bg-surface-700 transition-colors"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={contactSaving}
-                  className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl gradient-primary text-white text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all"
-                >
-                  {contactSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>حفظ البيانات</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            {/* Modal buttons */}
+            <div className="flex gap-3 pt-2 border-t border-white/5">
+              <button
+                type="button"
+                onClick={() => setShowContactModal(false)}
+                className="flex-1 h-10 rounded-xl bg-surface-800 text-surface-300 text-sm hover:bg-surface-700 transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={contactSaving}
+                className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl gradient-primary text-white text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all"
+              >
+                {contactSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>حفظ البيانات</span>
+              </button>
+            </div>
+          </Form>
+        </ModalShell>
       )}
     </div>
   );

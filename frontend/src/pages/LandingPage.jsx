@@ -13,6 +13,7 @@ import StoreShell from '../components/shop/StoreShell';
 import {
   STORE_CARD, STORE_INPUT, STORE_LABEL, STORE_PRIMARY, STORE_SECONDARY,
 } from '../components/shop/storeStyles';
+import Form, { FieldError } from '../components/Form';
 
 // أيقونات وسائل التواصل بحسب الاسم المخزّن من صفحة الإعدادات. أيقونات العلامات
 // (فيسبوك، تويتر، انستغرام) غير موجودة في lucide الحالية، فلها بدائل معبّرة.
@@ -252,7 +253,7 @@ export default function LandingPage() {
             </ul>
           )}
 
-          <form onSubmit={handleFormSubmit} className={`${STORE_CARD} md:col-span-2 p-4 md:p-6 space-y-4`}>
+          <Form light onSubmit={handleFormSubmit} className={`${STORE_CARD} md:col-span-2 p-4 md:p-6 space-y-4`}>
             {formMsg && (
               <p role="status" className="flex items-center gap-2 p-3 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
                 <CheckCircle className="w-5 h-5 shrink-0" aria-hidden="true" />{formMsg}
@@ -267,11 +268,13 @@ export default function LandingPage() {
               <div>
                 <label htmlFor="contact-name" className={STORE_LABEL}>الاسم *</label>
                 <input id="contact-name" type="text" required autoComplete="name" value={form.name} onChange={setField('name')} className={STORE_INPUT} />
+                <FieldError field="contact-name" />
               </div>
               <div>
                 <label htmlFor="contact-email" className={STORE_LABEL}>البريد الإلكتروني *</label>
                 <input id="contact-email" type="email" required autoComplete="email" dir="ltr" value={form.email} onChange={setField('email')}
                   className={STORE_INPUT} placeholder="name@example.com" />
+                <FieldError field="contact-email" />
               </div>
             </div>
             <div>
@@ -282,6 +285,7 @@ export default function LandingPage() {
               <label htmlFor="contact-message" className={STORE_LABEL}>الرسالة *</label>
               <textarea id="contact-message" rows="4" required value={form.message} onChange={setField('message')}
                 className={`${STORE_INPUT} h-auto py-2.5`} placeholder="نوع سيارتك وموديلها والقطعة المطلوبة" />
+              <FieldError field="contact-message" />
             </div>
             <button type="submit" disabled={formLoading} className={`${STORE_PRIMARY} w-full sm:w-auto`}>
               {formLoading
@@ -289,7 +293,7 @@ export default function LandingPage() {
                 : <Send className="w-4 h-4" aria-hidden="true" />}
               {formLoading ? 'جارٍ الإرسال…' : 'إرسال الرسالة'}
             </button>
-          </form>
+          </Form>
         </div>
       </Section>
     </StoreShell>

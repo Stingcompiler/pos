@@ -387,7 +387,7 @@ export default function CustomerDetail() {
             ) : statement.entries.length === 0 ? (
               <p className="p-8 text-center text-sm text-surface-400">لا توجد حركات آجلة على حساب هذا العميل.</p>
             ) : (
-              <div className={`max-h-96 overflow-auto transition-opacity ${statement.loading ? 'opacity-60' : ''}`}>
+              <div className={`relative max-h-96 overflow-auto transition-opacity ${statement.loading ? 'opacity-60' : ''}`}>
                 <table className="w-full text-xs min-w-[520px]">
                   <thead className="sticky top-0 bg-surface-900">
                     <tr className="text-surface-400 border-b border-white/5">

@@ -7,13 +7,14 @@ import useDiscardGuard from '../../hooks/useDiscardGuard';
  * إطار نافذة حوار موحّد: عنوان مربوط بـ aria-labelledby، زر إغلاق بوصف،
  * وإغلاق بزر Escape (إلا أثناء الإرسال حتى لا تضيع نتيجة العملية).
  * closeOnBackdrop: إغلاق بالنقر خارج النافذة، للنماذج القصيرة فقط.
- * إن كُتب شيء في النافذة يسأل قبل تجاهله (useDiscardGuard).
+ * إن كُتب شيء في النافذة يسأل قبل تجاهله؛ guard={false} بعد إتمام العمل.
+ * light: للمتجر العام.
  */
-export default function ModalShell({ title, icon: Icon, onClose, busy = false, maxWidth = 'max-w-lg', closeOnBackdrop = false, children }) {
+export default function ModalShell({ title, icon: Icon, onClose, busy = false, maxWidth = 'max-w-lg', closeOnBackdrop = false, guard = true, light = false, children }) {
   const titleId = useId();
   const dialogRef = useRef(null);
   const initialFocusRef = useRef(null);
-  const { asking, onEdit, requestClose, keepEditing, onEscape } = useDiscardGuard({ onClose, busy });
+  const { asking, onEdit, requestClose, keepEditing, onEscape } = useDiscardGuard({ onClose, busy, enabled: guard });
   // يُلتقط أثناء أول تصيير: autoFocus ينقل التركيز قبل أن تعمل التأثيرات.
   const [opener] = useState(() => document.activeElement);
 
@@ -55,11 +56,11 @@ export default function ModalShell({ title, icon: Icon, onClose, busy = false, m
         aria-labelledby={titleId}
         tabIndex={-1}
         onChange={onEdit}
-        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto bg-surface-900 border border-white/10 rounded-2xl p-6 shadow-xl space-y-4 outline-none`}
+        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto ${light ? 'scheme-light bg-white text-slate-800 border-gray-200' : 'bg-surface-900 border-white/10'} border rounded-2xl p-6 shadow-xl space-y-4 outline-none`}
       >
         {asking && <DiscardPrompt onKeep={keepEditing} onDiscard={onClose} busy={busy} />}
-        <div className="flex items-center justify-between border-b border-white/5 pb-3">
-          <h3 id={titleId} className="text-lg font-bold text-white flex items-center gap-2">
+        <div className={`flex items-center justify-between gap-3 border-b pb-3 ${light ? 'border-gray-200' : 'border-white/5'}`}>
+          <h3 id={titleId} className={`text-lg font-bold flex items-center gap-2 ${light ? 'text-dal-dark' : 'text-white'}`}>
             {Icon && <Icon className="w-5 h-5 text-primary-400" aria-hidden="true" />}
             {title}
           </h3>
@@ -68,7 +69,9 @@ export default function ModalShell({ title, icon: Icon, onClose, busy = false, m
             onClick={requestClose}
             disabled={busy}
             aria-label="إغلاق"
-            className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-white/5 disabled:opacity-40 transition cursor-pointer"
+            className={`w-11 h-11 -my-2 -me-3 shrink-0 flex items-center justify-center rounded-lg disabled:opacity-40 transition cursor-pointer ${
+              light ? 'text-slate-600 hover:bg-gray-100' : 'text-surface-400 hover:text-white hover:bg-white/5'
+            }`}
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HandCoins, Loader2, Trash2 } from 'lucide-react';
 import api from '../../api/axios';
+import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage, fetchAllPages } from '../../utils/api';
 import { formatCurrency } from '../../utils/currency';
 import { OWNER_KINDS } from './cashMath';
@@ -56,8 +57,12 @@ export default function OwnerCashPanel({ date, version, closed, canDelete, onCha
   };
 
   const handleDelete = async (row) => {
-    const ok = window.confirm(`حذف «${row.kind_display}» بمبلغ ${formatCurrency(row.amount)}؟ لا يمكن التراجع.`);
-    if (!ok) return;
+    const confirmed = await confirmAction({
+      title: `حذف «${row.kind_display}»؟`,
+      message: `المبلغ ${formatCurrency(row.amount)}. لا يمكن التراجع عن الحذف.`,
+      confirmLabel: 'حذف الحركة',
+    });
+    if (!confirmed) return;
     setDeletingId(row.id);
     setActionError('');
     try {

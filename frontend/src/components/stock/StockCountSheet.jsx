@@ -4,6 +4,7 @@ import {
   Package, RefreshCw, ScanBarcode,
 } from 'lucide-react';
 import api from '../../api/axios';
+import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage } from '../../utils/api';
 import { formatDateTime } from '../cash/format';
 import { EmptyState, ErrorState, InlineAlert, LoadingState } from '../cash/PageStates';
@@ -148,9 +149,13 @@ export default function StockCountSheet({ countId, onBack }) {
     });
   }, [countId, enqueue, applyLine, signal, markBusy]);
 
-  const removeLine = (line) => {
-    const ok = window.confirm(`حذف «${line.spare_part_name}» (المعدود ${line.counted_quantity}) من الجرد؟`);
-    if (!ok) return;
+  const removeLine = async (line) => {
+    const confirmed = await confirmAction({
+      title: `حذف «${line.spare_part_name}» من الجرد؟`,
+      message: `العدد المسجّل ${line.counted_quantity}. رصيد القطعة لا يتغير.`,
+      confirmLabel: 'حذف من الجرد',
+    });
+    if (!confirmed) return;
     markBusy(line.id, true);
     setActionError('');
     enqueue(async () => {
@@ -209,8 +214,12 @@ export default function StockCountSheet({ countId, onBack }) {
   };
 
   const cancelCount = async () => {
-    const ok = window.confirm('إلغاء هذا الجرد؟ لن تتغير أي أرصدة، ولا يمكن متابعة العدّ فيه بعد الإلغاء.');
-    if (!ok) return;
+    const confirmed = await confirmAction({
+      title: 'إلغاء هذا الجرد؟',
+      message: 'لن تتغير أي أرصدة، ولا يمكن متابعة العدّ فيه بعد الإلغاء.',
+      confirmLabel: 'إلغاء الجرد',
+    });
+    if (!confirmed) return;
     setCancelBusy(true);
     setActionError('');
     try {

@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
 import PartsModal from './PartsModal';
 import { BTN_PRIMARY, BTN_SECONDARY, ERROR_BOX, HINT_CLASS, INPUT_CLASS, LABEL_CLASS } from './styles';
+import Form, { FieldError } from '../Form';
 
 /**
  * تسوية الرصيد: إدخال الكمية المعدودة فعلياً مع السبب.
@@ -56,7 +57,7 @@ export default function StockAdjustModal({ part, onClose, onAdjusted }) {
 
       {error && <div className={`${ERROR_BOX} mb-4`} role="alert">{error}</div>}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <Form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="adjust-stock-quantity" className={LABEL_CLASS}>الكمية المعدودة فعلياً *</label>
           <input
@@ -70,6 +71,7 @@ export default function StockAdjustModal({ part, onClose, onAdjusted }) {
             className={INPUT_CLASS}
             dir="ltr"
           />
+          <FieldError field="adjust-stock-quantity" />
           {valid && difference !== 0 && (
             <p className={`mt-1 text-xs font-semibold ${difference > 0 ? 'text-success-400' : 'text-danger-400'}`}>
               الفرق: <span dir="ltr" className="font-mono">{difference > 0 ? `+${difference}` : difference}</span>
@@ -88,6 +90,7 @@ export default function StockAdjustModal({ part, onClose, onAdjusted }) {
             placeholder="مثال: جرد الرف A-3، قطعة تالفة..."
             className={INPUT_CLASS}
           />
+          <FieldError field="adjust-stock-reason" />
           <p className={HINT_CLASS}>يظهر السبب في سجل حركات القطعة للمراجعة لاحقاً.</p>
         </div>
 
@@ -100,7 +103,7 @@ export default function StockAdjustModal({ part, onClose, onAdjusted }) {
             تسوية
           </button>
         </div>
-      </form>
+      </Form>
     </PartsModal>
   );
 }

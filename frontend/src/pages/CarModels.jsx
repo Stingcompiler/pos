@@ -8,7 +8,9 @@ import { useAuth } from '../context/useAuth';
 import { Car, Plus, Edit3, Trash2, Loader2, Save, Search } from 'lucide-react';
 import ModalShell from '../components/sales/ModalShell';
 import { ErrorState, InlineAlert } from '../components/cash/PageStates';
+import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage } from '../utils/api';
+import Form, { FieldError } from '../components/Form';
 
 const PAGE_SIZE = 25;
 
@@ -95,11 +97,16 @@ export default function CarModels() {
     } finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('هل أنت متأكد من حذف هذا الموديل؟')) return;
+  const handleDelete = async (model) => {
+    const confirmed = await confirmAction({
+      title: `حذف موديل «${model.brand} ${model.model_name}»؟`,
+      message: 'لا يمكن التراجع عن الحذف.',
+      confirmLabel: 'حذف الموديل',
+    });
+    if (!confirmed) return;
     setPageError('');
     try {
-      await api.delete(`car-models/${id}/`);
+      await api.delete(`car-models/${model.id}/`);
       loadModels();
     } catch (err) {
       setPageError(apiErrorMessage(err, 'تعذّر حذف الموديل.'));
@@ -189,7 +196,7 @@ export default function CarModels() {
                             </button>
                           )}
                           {canDelete && (
-                            <button onClick={() => handleDelete(model.id)} aria-label={`حذف ${model.brand} ${model.model_name}`} title="حذف"
+                            <button onClick={() => handleDelete(model)} aria-label={`حذف ${model.brand} ${model.model_name}`} title="حذف"
                               className="p-3.5 md:p-2 rounded-lg text-surface-400 hover:text-danger-400 hover:bg-danger-500/10 transition-all cursor-pointer">
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -214,12 +221,13 @@ export default function CarModels() {
         <ModalShell title={editing ? 'تعديل موديل سيارة' : 'إضافة موديل جديد'} onClose={() => setShowModal(false)} busy={saving} maxWidth="max-w-md" closeOnBackdrop>
             {error && <div role="alert" className="p-3 rounded-xl bg-danger-500/10 border border-danger-500/20 text-danger-400 text-sm animate-fade-in">{error}</div>}
             
-            <form onSubmit={handleSave} className="space-y-4">
+            <Form onSubmit={handleSave} className="space-y-4">
               <div>
                 <label htmlFor="car-model-field-1" className="block text-xs font-semibold text-surface-300 mb-1.5">الشركة المصنعة *</label>
                 <input id="car-model-field-1" type="text" required value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} autoFocus
                   className="w-full px-3 py-2.5 rounded-xl bg-surface-900/50 border border-white/10 text-white text-xs focus:border-primary-500 transition-colors h-10"
                   placeholder="مثال: Toyota, Hyundai" />
+                <FieldError field="car-model-field-1" />
               </div>
               
               <div>
@@ -227,6 +235,7 @@ export default function CarModels() {
                 <input id="car-model-field-2" type="text" required value={form.model_name} onChange={(e) => setForm({ ...form, model_name: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl bg-surface-900/50 border border-white/10 text-white text-xs focus:border-primary-500 transition-colors h-10"
                   placeholder="مثال: Hilux, Accent" />
+                <FieldError field="car-model-field-2" />
               </div>
 
               <div>
@@ -242,6 +251,7 @@ export default function CarModels() {
                   <input id="car-model-field-4" type="number" required min="1900" max="2099" value={form.year_start}
                     onChange={(e) => setForm({ ...form, year_start: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-surface-900/50 border border-white/10 text-white text-xs focus:border-primary-500 transition-colors h-10" dir="ltr" />
+                  <FieldError field="car-model-field-4" />
                 </div>
                 <div>
                   <label htmlFor="car-model-field-5" className="block text-xs font-semibold text-surface-300 mb-1.5">سنة النهاية</label>
@@ -249,6 +259,7 @@ export default function CarModels() {
                     onChange={(e) => setForm({ ...form, year_end: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-surface-900/50 border border-white/10 text-white text-xs focus:border-primary-500 transition-colors h-10" dir="ltr"
                     placeholder="حتى الآن" />
+                  <FieldError field="car-model-field-5" />
                 </div>
               </div>
 
@@ -281,7 +292,7 @@ export default function CarModels() {
                   {editing ? 'تحديث' : 'حفظ'}
                 </button>
               </div>
-            </form>
+            </Form>
         </ModalShell>
       )}
     </div>

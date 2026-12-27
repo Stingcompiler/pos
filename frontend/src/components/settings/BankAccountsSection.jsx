@@ -3,6 +3,8 @@ import { Edit2, Landmark, Loader2, Plus, Power, PowerOff, Trash2 } from 'lucide-
 import api from '../../api/axios';
 import { apiErrorMessage, fetchAllPages } from '../../utils/api';
 import { useAuth } from '../../context/useAuth';
+import ModalShell from '../sales/ModalShell';
+import confirmAction from '../../utils/confirmAction';
 import {
   HINT_CLASS,
   INPUT_CLASS,
@@ -12,6 +14,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SectionCard,
 } from './SettingsUi';
+import Form, { FieldError } from '../Form';
 
 const EMPTY_FORM = { name: '', account_number: '', is_active: true };
 
@@ -112,10 +115,11 @@ export default function BankAccountsSection() {
   };
 
   const remove = async (account) => {
-    const confirmed = window.confirm(
-      `حذف الحساب «${account.name}»؟\n`
-      + 'يُسمح بالحذف فقط إن لم تُسجَّل عليه أي دفعة أو مصروف. الحساب المستخدم يُعطَّل بدل حذفه حتى يبقى سجلّه صحيحاً.',
-    );
+    const confirmed = await confirmAction({
+      title: `حذف الحساب «${account.name}»؟`,
+      message: 'يُسمح بالحذف فقط إن لم تُسجَّل عليه أي دفعة أو مصروف. الحساب المستخدم يُعطَّل بدل حذفه حتى يبقى سجلّه صحيحاً.',
+      confirmLabel: 'حذف الحساب',
+    });
     if (!confirmed) return;
     setBusyId(account.id);
     setActionError('');
@@ -240,77 +244,65 @@ export default function BankAccountsSection() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-md animate-fade-in">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="bank-account-dialog-title"
-            className="w-full max-w-md glass-card p-6 space-y-5 animate-scale-in"
-          >
-            <div className="border-b border-white/5 pb-3">
-              <h3 id="bank-account-dialog-title" className="text-lg font-bold text-white">
-                {editing ? 'تعديل الحساب البنكي' : 'إضافة حساب بنكي'}
-              </h3>
+        <ModalShell title={editing ? 'تعديل الحساب البنكي' : 'إضافة حساب بنكي'} icon={Landmark} onClose={() => setModalOpen(false)} busy={saving} maxWidth="max-w-md">
+          <Form onSubmit={save} className="space-y-4">
+            <Notice>{formError}</Notice>
+            <div>
+              <label htmlFor="bank-account-name" className={LABEL_CLASS}>اسم الحساب / البنك *</label>
+              <input
+                id="bank-account-name"
+                type="text"
+                required
+                maxLength={100}
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                className={INPUT_CLASS}
+                placeholder="مثال: بنكك - بنك الخرطوم"
+              />
+              <FieldError field="bank-account-name" />
+              <p className={HINT_CLASS}>اسم مميّز يتعرّف عليه الكاشير (لا يتكرر).</p>
+            </div>
+            <div>
+              <label htmlFor="bank-account-number" className={LABEL_CLASS}>رقم الحساب</label>
+              <input
+                id="bank-account-number"
+                type="text"
+                dir="ltr"
+                maxLength={100}
+                value={form.account_number}
+                onChange={(event) => setForm({ ...form, account_number: event.target.value })}
+                className={`${INPUT_CLASS} text-left font-mono`}
+                placeholder="1234567"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="bank-account-active"
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
+                className="w-4 h-4 rounded border-white/10 accent-primary-500 cursor-pointer"
+              />
+              <label htmlFor="bank-account-active" className="text-sm text-surface-300 cursor-pointer select-none">
+                نشط (يظهر في نقطة البيع)
+              </label>
             </div>
 
-            <form onSubmit={save} className="space-y-4">
-              <Notice>{formError}</Notice>
-              <div>
-                <label htmlFor="bank-account-name" className={LABEL_CLASS}>اسم الحساب / البنك *</label>
-                <input
-                  id="bank-account-name"
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={form.name}
-                  onChange={(event) => setForm({ ...form, name: event.target.value })}
-                  className={INPUT_CLASS}
-                  placeholder="مثال: بنكك - بنك الخرطوم"
-                />
-                <p className={HINT_CLASS}>اسم مميّز يتعرّف عليه الكاشير (لا يتكرر).</p>
-              </div>
-              <div>
-                <label htmlFor="bank-account-number" className={LABEL_CLASS}>رقم الحساب</label>
-                <input
-                  id="bank-account-number"
-                  type="text"
-                  dir="ltr"
-                  maxLength={100}
-                  value={form.account_number}
-                  onChange={(event) => setForm({ ...form, account_number: event.target.value })}
-                  className={`${INPUT_CLASS} text-left font-mono`}
-                  placeholder="1234567"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  id="bank-account-active"
-                  type="checkbox"
-                  checked={form.is_active}
-                  onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
-                  className="w-4 h-4 rounded border-white/10 accent-primary-500 cursor-pointer"
-                />
-                <label htmlFor="bank-account-active" className="text-sm text-surface-300 cursor-pointer select-none">
-                  نشط (يظهر في نقطة البيع)
-                </label>
-              </div>
-
-              <div className="flex gap-3 pt-2 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="flex-1 h-10 rounded-xl bg-surface-900 text-surface-300 text-sm hover:bg-surface-700 transition-colors"
-                >
-                  إلغاء
-                </button>
-                <button type="submit" disabled={saving} className={`${PRIMARY_BUTTON_CLASS} flex-1`}>
-                  {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                  <span>حفظ</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex gap-3 pt-2 border-t border-white/5">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="flex-1 h-10 rounded-xl bg-surface-900 text-surface-300 text-sm hover:bg-surface-700 transition-colors"
+              >
+                إلغاء
+              </button>
+              <button type="submit" disabled={saving} className={`${PRIMARY_BUTTON_CLASS} flex-1`}>
+                {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>حفظ</span>
+              </button>
+            </div>
+          </Form>
+        </ModalShell>
       )}
     </SectionCard>
   );
