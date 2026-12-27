@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BadgePercent, Info, Loader2, Save } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { roundingLabel, roundingOptions, roundUpPrice } from './pricingHelpers';
 import {
   HINT_CLASS,
@@ -112,7 +112,7 @@ export default function PricingSection({ settings, onSaved }) {
             </select>
             <p id="pricing-rounding-hint" className={HINT_CLASS}>
               يُرفع السعر المحسوب لأعلى (لا لأسفل) إلى أقرب مضاعف للرقم المختار، فلا تضيع كسور الجنيه ويسهل الدفع نقداً.
-              {' '}مثال: {formatCurrency(ROUNDING_EXAMPLE)} ← {formatCurrency(roundUpPrice(ROUNDING_EXAMPLE, step))}
+              {' '}مثال: {formatCurrencyCompact(ROUNDING_EXAMPLE)} ← {formatCurrencyCompact(roundUpPrice(ROUNDING_EXAMPLE, step))}
             </p>
           </div>
         </div>

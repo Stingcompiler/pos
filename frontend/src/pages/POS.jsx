@@ -2,9 +2,13 @@ import { useState, useRef, useCallback, useContext, useEffect, useLayoutEffect }
 import api from '../api/axios';
 import { AuthContext } from '../context/authContext';
 import { createIdempotencyKey } from '../utils/idempotency';
-import { loadPosDraft, savePosDraft, settlePosDraft } from '../utils/posDraft';
+import {
+  loadDraftProof, loadPosDraft, saveDraftProof, savePosDraft, settlePosDraft,
+} from '../utils/posDraft';
+import { playScanFeedback } from '../utils/scanTools';
+import { formatNumber } from '../utils/numbers';
 import { apiErrorMessage, fetchAllPages } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import useReceiptSettings from '../hooks/useReceiptSettings';
 import PrintArea from '../components/PrintArea';
 import Receipt from '../components/Receipt';
@@ -22,7 +26,7 @@ import {
   Loader2, Package, AlertCircle, Receipt as ReceiptIcon, Info, RotateCcw,
 } from 'lucide-react';
 
-const money = (cents) => formatCurrency(fromCents(cents));
+const money = (cents) => formatCurrencyCompact(fromCents(cents));
 
 /** صورة الإشعار تُرفق بدفعة التحويل بعد إنشاء الفاتورة (الدفعة لا توجد قبلها). */
 async function uploadProof(paymentId, file) {
@@ -34,33 +38,38 @@ async function uploadProof(paymentId, file) {
   });
 }
 
-function draftNotice(draft) {
-  if (!draft) return '';
+function draftNotice(draft, proof) {
+  if (!draft) return null;
   if (draft.checkoutKey) {
-    return 'أُرسل هذا البيع ولم يصل رد الخادم. اضغط «إتمام البيع» دون تعديل السلة: إن كان قد سُجّل فلن يتكرر.';
+    return { text: 'أُرسل هذا البيع ولم يصل رد الخادم. اضغط «إتمام البيع» دون تعديل السلة: إن كان قد سُجّل فلن يتكرر.' };
   }
-  return 'استُعيدت سلة بيع لم يكتمل. راجعها قبل إضافة قطع لزبون آخر.';
+  const missingProof = draft.proofName && !proof && ['bank', 'mixed'].includes(draft.payment?.mode)
+    ? ' صورة الإشعار لم تُحفظ؛ أرفقها من جديد.'
+    : '';
+  return { text: `استُعيدت سلة بيع لم يكتمل. راجعها قبل إضافة قطع لزبون آخر.${missingProof}` };
 }
 
 export default function POS() {
   const userId = useContext(AuthContext)?.user?.id ?? null;
   // بيع بدأ قبل مغادرة الشاشة أو تحديث الصفحة.
   const [draft] = useState(() => loadPosDraft(userId));
+  const [draftProof] = useState(() => (draft ? loadDraftProof(userId) : null));
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   // النص الذي تخص النتائج المعروضة (قد يختلف عمّا يُكتب الآن أثناء التأخير).
   const [resultsQuery, setResultsQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [searchNotice, setSearchNotice] = useState(() => draftNotice(draft));
+  // {text, ok}: ok نجاح إضافة (أخضر)، وغيره تنبيه.
+  const [searchNotice, setSearchNotice] = useState(() => draftNotice(draft, draftProof));
   const [cart, setCart] = useState(draft?.cart ?? []);
   const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState('');
   const [customer, setCustomer] = useState(draft?.customer ?? null);
   const [payment, setPayment] = useState(() => ({ ...EMPTY_PAYMENT, ...draft?.payment }));
   // المبلغ المستلم وصورة الإشعار لا يدخلان في طلب البيع، فلا يغيّران مفتاحه.
-  const [tendered, setTendered] = useState('');
-  const [proofFile, setProofFile] = useState(null);
+  const [tendered, setTendered] = useState(draft?.tendered ?? '');
+  const [proofFile, setProofFile] = useState(draftProof);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [bankAccountsFailed, setBankAccountsFailed] = useState(false);
   const [completedSale, setCompletedSale] = useState(null);
@@ -104,8 +113,10 @@ export default function POS() {
   }, [cart, payment, customerId]);
 
   useLayoutEffect(() => {
-    savePosDraft(userId, { cart, customer, payment, checkoutKey: checkoutKeyRef.current });
-  }, [userId, cart, customer, payment]);
+    savePosDraft(userId, {
+      cart, customer, payment, tendered, proofName: proofFile?.name, checkoutKey: checkoutKeyRef.current,
+    });
+  }, [userId, cart, customer, payment, tendered, proofFile]);
 
   const refreshCartPrices = useCallback(async (items, { background = false } = {}) => {
     const fresh = await Promise.all(
@@ -176,13 +187,16 @@ export default function POS() {
     try {
       const { data } = await api.get('spare-parts/search-pos/', { params: { q: query } });
       if (seq !== searchSeqRef.current) return;
-      setSearchResults(Array.isArray(data) ? data : data.results || []);
+      const results = Array.isArray(data) ? data : data.results || [];
+      setSearchResults(results);
       setResultsQuery(query);
+      return results.length;
     } catch (err) {
       if (seq !== searchSeqRef.current) return;
       setSearchResults([]);
       setResultsQuery(query);
       setSearchError(apiErrorMessage(err, 'تعذّر البحث عن القطع.'));
+      return 0;
     } finally {
       if (seq === searchSeqRef.current) setSearching(false);
     }
@@ -192,7 +206,7 @@ export default function POS() {
   const handleSearch = (query) => {
     setSearchQuery(query);
     searchQueryRef.current = query;
-    setSearchNotice('');
+    setSearchNotice(null);
     clearTimeout(searchTimeout.current);
     // النص تغيّر: أي رد لطلب سابق لم يعد يخص ما يكتبه الكاشير.
     searchSeqRef.current += 1;
@@ -220,13 +234,22 @@ export default function POS() {
     searchRef.current?.focus();
   };
 
+  // الكاشير ينظر إلى القطعة لا إلى الشاشة، وعلى الهاتف السلة في تبويب آخر: صوت
+  // واهتزاز ورسالة تؤكد ما أُضيف أو سبب عدم إضافته.
+  const signal = (ok, text) => {
+    playScanFeedback(ok);
+    if (text) setSearchNotice({ ok, text });
+  };
+
   // Add to cart
   const addPartToCart = (part) => {
-    const existing = cart.find((item) => item.id === part.id);
+    // السلة الحالية لا التي كانت عند بدء المسح: قد يصل رد مسح آخر أثناء الانتظار.
+    const existing = keyedContentRef.current.cart.find((item) => item.id === part.id);
     if (existing && existing.quantity >= part.stock_quantity) {
-      setSearchNotice(`الكمية في السلة من «${part.name}» بلغت المتوفر في المخزون (${part.stock_quantity}).`);
+      signal(false, `لم تُضف: الكمية في السلة من «${part.name}» بلغت المتوفر في المخزون (${formatNumber(part.stock_quantity)}).`);
       return;
     }
+    signal(true, `أُضيفت «${part.name}» — في السلة ${formatNumber((existing?.quantity ?? 0) + 1)}`);
     setCart((prev) => {
       const current = prev.find((item) => item.id === part.id);
       if (current) {
@@ -270,7 +293,7 @@ export default function POS() {
     clearTimeout(searchTimeout.current);
     searchSeqRef.current += 1;
     setSearching(true);
-    setSearchNotice('');
+    setSearchNotice(null);
 
     const { part, lookupError, ambiguous } = await lookupCode(code);
     const unchanged = searchQueryRef.current.trim() === code;
@@ -288,12 +311,14 @@ export default function POS() {
       setResultsQuery(code);
       setSearchError(apiErrorMessage(lookupError, 'تعذّر البحث عن الرمز.'));
       setSearching(false);
+      signal(false);
       return;
     }
-    if (part) setSearchNotice(`«${part.name}» غير متوفرة في المخزون حالياً.`);
-    if (ambiguous) setSearchNotice(ambiguous);
+    if (part) signal(false, `«${part.name}» غير متوفرة في المخزون حالياً.`);
+    if (ambiguous) signal(false, ambiguous);
     // ليس رمزاً معروفاً أو يطابق عدة قطع: تبقى نتائج البحث العادي للنص نفسه.
-    runSearch(code);
+    const found = await runSearch(code);
+    if (found === 0 && !part && !ambiguous) signal(false);
   };
 
   // Update quantity
@@ -314,6 +339,11 @@ export default function POS() {
   // Remove from cart
   const removeFromCart = (id) => {
     setCart((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleProofChange = (file) => {
+    setProofFile(file);
+    saveDraftProof(userId, file);
   };
 
   const updatePayment = (patch) => {
@@ -375,7 +405,7 @@ export default function POS() {
         checkoutKeyRef.current = createIdempotencyKey();
       }
       checkoutKey = checkoutKeyRef.current;
-      savePosDraft(userId, { cart, customer, payment, checkoutKey });
+      savePosDraft(userId, { cart, customer, payment, tendered, proofName: proofFile?.name, checkoutKey });
       response = await api.post('invoices/', payload, {
         headers: { 'Idempotency-Key': checkoutKey },
       });
@@ -501,9 +531,18 @@ export default function POS() {
         </div>
 
         {searchNotice && (
-          <div role="status" className="mb-3 shrink-0 p-3 rounded-xl bg-warning-500/10 border border-warning-500/20 text-warning-400 text-sm flex items-center gap-2 animate-fade-in">
-            <Info className="w-4 h-4 shrink-0" />
-            <span>{searchNotice}</span>
+          <div
+            role="status"
+            className={`mb-3 shrink-0 p-3 rounded-xl border text-sm flex items-center gap-2 animate-fade-in ${
+              searchNotice.ok
+                ? 'bg-success-500/10 border-success-500/20 text-success-400 font-semibold'
+                : 'bg-warning-500/10 border-warning-500/20 text-warning-400'
+            }`}
+          >
+            {searchNotice.ok
+              ? <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+              : <Info className="w-4 h-4 shrink-0" aria-hidden="true" />}
+            <span>{searchNotice.text}</span>
           </div>
         )}
 
@@ -554,14 +593,14 @@ export default function POS() {
                       <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-sm text-surface-400">
                         <span dir="ltr">{part.part_number}</span>
                         {part.brand && <span>الماركة: {part.brand}</span>}
-                        <span>المخزون: {part.stock_quantity}</span>
+                        <span>المخزون: {formatNumber(part.stock_quantity)}</span>
                         {part.shelf_location && <span>الرف: {part.shelf_location}</span>}
                       </div>
                     </div>
                     <div className="flex items-center gap-3 mr-4">
                       <div className="text-left">
                         <span className="block text-lg font-bold text-accent-400">
-                          {formatCurrency(part.selling_price)}
+                          {formatCurrencyCompact(part.selling_price)}
                         </span>
                         {discount > 0 && (
                           <span className="block text-xs text-success-400">
@@ -576,7 +615,7 @@ export default function POS() {
                     </div>
                   </div>
                   {inCart && (
-                    <p className="text-xs text-primary-400 mt-1">في السلة ({inCart.quantity})</p>
+                    <p className="text-xs text-primary-400 mt-1">في السلة ({formatNumber(inCart.quantity)})</p>
                   )}
                 </button>
               );
@@ -611,7 +650,7 @@ export default function POS() {
             <h2 id="pos-cart-title" className="text-base font-bold text-white">سلة المبيعات</h2>
           </div>
           <span className="text-xs text-surface-400">
-            {cart.length} عناصر
+            {formatNumber(cart.length)} عناصر
           </span>
         </div>
 
@@ -675,7 +714,7 @@ export default function POS() {
                           {line.unitCents !== line.originalUnitCents && (
                             <s className="text-surface-400 ml-1">{money(line.originalUnitCents)}</s>
                           )}
-                          {money(line.unitCents)} × {item.quantity}
+                          {money(line.unitCents)} × {formatNumber(item.quantity)}
                         </span>
                       </p>
 
@@ -694,7 +733,7 @@ export default function POS() {
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="min-w-8 px-1 text-center text-sm font-bold text-white tabular-nums">{item.quantity}</span>
+                        <span className="min-w-8 px-1 text-center text-sm font-bold text-white tabular-nums">{formatNumber(item.quantity)}</span>
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.id, 1)}
@@ -746,7 +785,7 @@ export default function POS() {
                 tendered={tendered}
                 onTenderedChange={setTendered}
                 proofFile={proofFile}
-                onProofChange={setProofFile}
+                onProofChange={handleProofChange}
               />
             </div>
           )}
@@ -776,7 +815,7 @@ export default function POS() {
                       <dd className="tabular-nums">{money(pricing.subtotalCents)}</dd>
                     </div>
                     <div className="flex items-center justify-between gap-3 text-[11px] text-success-400">
-                      <dt>خصم العميل ({formatPercent(customer.effective_discount_percent)}%)</dt>
+                      <dt>خصم العميل ({formatPercent(customer.effective_discount_percent)}٪)</dt>
                       <dd className="tabular-nums">−{money(pricing.discountCents)}</dd>
                     </div>
                   </>
@@ -856,7 +895,7 @@ export default function POS() {
             سلة المبيعات
             {cartQuantity > 0 && (
               <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent-500 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
-                {cartQuantity}
+                {formatNumber(cartQuantity)}
               </span>
             )}
           </button>

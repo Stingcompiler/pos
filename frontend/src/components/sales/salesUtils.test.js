@@ -69,8 +69,8 @@ describe('المرتجع', () => {
   });
 
   it('يعرض الكمية مع المُرجَع منها', () => {
-    expect(quantityLabel(invoice.items[0])).toBe('3 (أُرجع 1)');
-    expect(quantityLabel({ quantity: 4, returned_quantity: 0 })).toBe('4');
+    expect(quantityLabel(invoice.items[0])).toBe('٣ (أُرجع ١)');
+    expect(quantityLabel({ quantity: 4, returned_quantity: 0 })).toBe('٤');
   });
 
   it('يحصر حقل الكمية بين 0 والمتاح ويقبل الفراغ', () => {

@@ -4,12 +4,13 @@ import { CheckCircle2, Loader2, Lock, LockOpen } from 'lucide-react';
 import api from '../../api/axios';
 import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import {
   DIFFERENCE_BOX, DIFFERENCE_LABELS, DIFFERENCE_TEXT, cashDifference, differenceTone, parseMoneyInput,
 } from './cashMath';
 import { formatDateTime, formatDay } from './format';
 import { InlineAlert } from './PageStates';
+import { formatNumber } from '../../utils/numbers';
 
 /** سطر «عنوان: قيمة» في سجل الإقفال. */
 function RecordRow({ label, children }) {
@@ -49,10 +50,10 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
     }
     const verdict = tone === 'balanced'
       ? 'الصندوق مطابق.'
-      : `${DIFFERENCE_LABELS[tone]} بمقدار ${formatCurrency(Math.abs(difference))}.`;
+      : `${DIFFERENCE_LABELS[tone]} بمقدار ${formatCurrencyCompact(Math.abs(difference))}.`;
     const confirmed = await confirmAction({
       title: `إقفال يومية ${formatDay(date)}؟`,
-      message: `النقد المعدود ${formatCurrency(counted)} — ${verdict}\n`
+      message: `النقد المعدود ${formatCurrencyCompact(counted)} — ${verdict}\n`
         + 'بعد الإقفال لا تُضاف مصروفات لهذا اليوم'
         + (isManager ? '.' : '، وإعادة فتحه من صلاحية المدير وحده.'),
       confirmLabel: 'إقفال اليوم',
@@ -79,7 +80,7 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
   const handleReopen = async () => {
     const confirmed = await confirmAction({
       title: `إعادة فتح يومية ${formatDay(date)}؟`,
-      message: `سيُحذف سجل الإقفال (المعدود ${formatCurrency(close.counted_cash)})، `
+      message: `سيُحذف سجل الإقفال (المعدود ${formatCurrencyCompact(close.counted_cash)})، `
         + 'ويمكن بعدها تعديل المصروفات وإقفال اليوم من جديد.',
       confirmLabel: 'إعادة فتح اليوم',
     });
@@ -104,12 +105,12 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
           اليوم مُقفل
         </h2>
         <dl className="divide-y divide-white/5">
-          <RecordRow label="نقد بداية اليوم">{formatCurrency(close.opening_cash)}</RecordRow>
-          <RecordRow label="النقد المتوقع">{formatCurrency(close.expected_cash)}</RecordRow>
-          <RecordRow label="النقد المعدود">{formatCurrency(close.counted_cash)}</RecordRow>
+          <RecordRow label="نقد بداية اليوم">{formatCurrencyCompact(close.opening_cash)}</RecordRow>
+          <RecordRow label="النقد المتوقع">{formatCurrencyCompact(close.expected_cash)}</RecordRow>
+          <RecordRow label="النقد المعدود">{formatCurrencyCompact(close.counted_cash)}</RecordRow>
           <RecordRow label="الفرق">
             <span className={DIFFERENCE_TEXT[closedTone]}>
-              {formatCurrency(close.difference)} ({DIFFERENCE_LABELS[closedTone]})
+              {formatCurrencyCompact(close.difference)} ({DIFFERENCE_LABELS[closedTone]})
             </span>
           </RecordRow>
           <RecordRow label="أقفله">{close.closed_by_name}</RecordRow>
@@ -148,7 +149,7 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
 
       {unverified > 0 && (
         <InlineAlert tone="warning">
-          يوجد {unverified} تحويل غير مطابق لهذا اليوم. يُفضّل مطابقتها بكشف الحساب قبل الإقفال.{' '}
+          يوجد {formatNumber(unverified)} تحويل غير مطابق لهذا اليوم. يُفضّل مطابقتها بكشف الحساب قبل الإقفال.{' '}
           <Link to={`/dashboard/transfers?date=${encodeURIComponent(date)}`} className="underline font-semibold">
             افتح المطابقة
           </Link>
@@ -190,7 +191,7 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
                 {DIFFERENCE_LABELS[tone]}
               </span>
               <span className={`font-extrabold tabular-nums ${DIFFERENCE_TEXT[tone]}`}>
-                {formatCurrency(difference)}
+                {formatCurrencyCompact(difference)}
               </span>
             </div>
           )}

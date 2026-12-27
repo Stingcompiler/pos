@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle, BadgeCheck, CreditCard, ExternalLink, FileText, Loader2, Printer, RefreshCw, RotateCcw, Undo2, User,
 } from 'lucide-react';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { mediaUrl } from '../../api/media';
 import {
   formatDateTime, hasReturnableItems, quantityLabel, returnedTotalCents, centsToAmount, toCents,
 } from './salesUtils';
+import { formatNumber } from '../../utils/numbers';
 
 const KIND_STYLES = {
   sale: 'bg-success-600/15 text-success-400',
@@ -47,7 +48,7 @@ function PaymentRow({ payment }) {
           <span className="text-surface-300">{payment.method_display}</span>
         </div>
         <span className={`font-bold ${rejected ? 'text-surface-400 line-through' : isRefund ? 'text-danger-400' : 'text-white'}`}>
-          {isRefund ? '−' : ''}{formatCurrency(payment.amount)}
+          {isRefund ? '−' : ''}{formatCurrencyCompact(payment.amount)}
         </span>
       </div>
       {payment.method === 'bank' && (
@@ -98,7 +99,7 @@ function ReturnRow({ saleReturn }) {
         <span className="font-semibold text-white">
           مرتجع #{saleReturn.id} · <span className="text-surface-400 font-normal">{formatDateTime(saleReturn.created_at)}</span>
         </span>
-        <span className="font-bold text-danger-400">−{formatCurrency(saleReturn.total_amount)}</span>
+        <span className="font-bold text-danger-400">−{formatCurrencyCompact(saleReturn.total_amount)}</span>
       </div>
       <p className="text-surface-400">
         طريقة الردّ: <span className="text-surface-200">{saleReturn.refund_method_display}</span>
@@ -107,7 +108,7 @@ function ReturnRow({ saleReturn }) {
       <ul className="text-surface-300 space-y-0.5">
         {saleReturn.items.map((item) => (
           <li key={item.id}>
-            {item.spare_part_name} × {item.quantity} = {formatCurrency(item.subtotal)}
+            {item.spare_part_name} × {formatNumber(item.quantity)} = {formatCurrencyCompact(item.subtotal)}
           </li>
         ))}
       </ul>
@@ -159,16 +160,16 @@ export default function InvoiceDetailPanel({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <SummaryTile label="الإجمالي" value={`${formatCurrency(detail.total_amount)} ${detail.currency || ''}`} tone="text-accent-400" />
-        <SummaryTile label="المدفوع" value={formatCurrency(detail.paid_amount)} tone="text-success-400" />
+        <SummaryTile label="الإجمالي" value={`${formatCurrencyCompact(detail.total_amount)} ${detail.currency || ''}`} tone="text-accent-400" />
+        <SummaryTile label="المدفوع" value={formatCurrencyCompact(detail.paid_amount)} tone="text-success-400" />
         <SummaryTile
           label="المتبقي آجلاً"
-          value={formatCurrency(detail.credit_amount)}
+          value={formatCurrencyCompact(detail.credit_amount)}
           tone={creditCents > 0 ? 'text-danger-400' : 'text-surface-300'}
         />
         <SummaryTile
           label="المرتجعات"
-          value={returnedCents > 0 ? `−${formatCurrency(centsToAmount(returnedCents))}` : formatCurrency(0)}
+          value={returnedCents > 0 ? `−${formatCurrencyCompact(centsToAmount(returnedCents))}` : formatCurrencyCompact(0)}
           tone={returnedCents > 0 ? 'text-danger-400' : 'text-surface-300'}
         />
       </div>
@@ -211,12 +212,12 @@ export default function InvoiceDetailPanel({
                   <td className={`py-2.5 text-center ${Number(item.returned_quantity) > 0 ? 'text-warning-400' : 'text-surface-300'}`}>
                     {quantityLabel(item)}
                   </td>
-                  <td className="py-2.5 text-left text-surface-300">{formatCurrency(item.unit_price)}</td>
-                  <td className="py-2.5 text-left text-accent-400 font-semibold">{formatCurrency(item.subtotal)}</td>
-                  {showCost && <td className="py-2.5 text-left text-surface-400">{formatCurrency(item.cost_price)}</td>}
+                  <td className="py-2.5 text-left text-surface-300">{formatCurrencyCompact(item.unit_price)}</td>
+                  <td className="py-2.5 text-left text-accent-400 font-semibold">{formatCurrencyCompact(item.subtotal)}</td>
+                  {showCost && <td className="py-2.5 text-left text-surface-400">{formatCurrencyCompact(item.cost_price)}</td>}
                   {showCost && (
                     <td className={`py-2.5 text-left font-semibold ${toCents(item.profit) < 0 ? 'text-danger-400' : 'text-success-400'}`}>
-                      {formatCurrency(item.profit)}
+                      {formatCurrencyCompact(item.profit)}
                     </td>
                   )}
                 </tr>

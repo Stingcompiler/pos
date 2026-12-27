@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Loader2, Plus, UserRound, X } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import QuickAddCustomerModal from './QuickAddCustomerModal';
 import { formatPercent, toCents } from './money';
 import { CUSTOMER_TYPE_BADGE, inputClass } from './ui';
@@ -115,7 +115,7 @@ export default function CustomerPicker({
             <div className="flex flex-wrap gap-x-2 text-[11px] text-surface-400">
               <span dir="ltr">{customer.phone}</span>
               {discount > 0 && <span className="text-success-400">خصم {formatPercent(discount)}%</span>}
-              {balanceCents > 0 && <span className="text-warning-400">عليه {formatCurrency(customer.balance)}</span>}
+              {balanceCents > 0 && <span className="text-warning-400">عليه {formatCurrencyCompact(customer.balance)}</span>}
             </div>
           </div>
           <button
@@ -182,7 +182,7 @@ export default function CustomerPicker({
                     <div className="flex items-center gap-2 mt-1 text-[11px]">
                       <TypeBadge customer={item} />
                       {toCents(item.balance) > 0 && (
-                        <span className="text-warning-400">عليه {formatCurrency(item.balance)}</span>
+                        <span className="text-warning-400">عليه {formatCurrencyCompact(item.balance)}</span>
                       )}
                     </div>
                   </button>

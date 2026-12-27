@@ -21,6 +21,6 @@ describe('جرس الإشعارات', () => {
   it.each(['manager', 'supervisor'])('%s: الجرس والعدد', async (value) => {
     role = value;
     render(<MemoryRouter><NotificationBadge /></MemoryRouter>);
-    expect(await screen.findByRole('button', { name: 'الإشعارات، 2 غير مقروءة' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'الإشعارات، ٢ غير مقروءة' })).toBeInTheDocument();
   });
 });

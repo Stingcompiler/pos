@@ -14,6 +14,7 @@ import {
 } from './SettingsUi';
 import { DATE_LOCALE } from '../../utils/dates';
 import Form, { FieldError } from '../Form';
+import { formatNumber } from '../../utils/numbers';
 
 const HISTORY_SIZE = 10;
 
@@ -218,7 +219,7 @@ export default function ExchangeRatesSection({ onRateRecorded }) {
               أدخل سعر السوق الذي تشتري به العملة فعلاً.
               {changePercent !== null && Math.abs(changePercent) >= 0.01 && (
                 <span className={changePercent > 0 ? 'text-warning-400' : 'text-primary-300'}>
-                  {' '}({changePercent > 0 ? '+' : ''}{changePercent.toFixed(1)}% عن السعر الحالي {formatRate(currentRate)})
+                  {' '}(<span dir="ltr">{changePercent > 0 ? '+' : '−'}{formatNumber(Math.abs(changePercent))}٪</span> عن السعر الحالي {formatRate(currentRate)})
                 </span>
               )}
             </p>

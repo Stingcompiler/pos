@@ -12,7 +12,7 @@ export function toCents(value) {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
 }
 
-/** قروش إلى رقم عادي (لـ formatCurrency). */
+/** قروش إلى رقم عادي (لـ formatCurrencyCompact). */
 export function fromCents(cents) {
   return cents / 100;
 }

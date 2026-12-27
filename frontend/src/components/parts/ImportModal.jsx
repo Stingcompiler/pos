@@ -9,6 +9,7 @@ import PartsModal from './PartsModal';
 import {
   BTN_PRIMARY, BTN_SECONDARY, CHECKBOX_CLASS, ERROR_BOX, INFO_BOX, LABEL_CLASS, SUCCESS_BOX,
 } from './styles';
+import { formatNumber } from '../../utils/numbers';
 
 // آلاف الأخطاء في ملف كبير تجمّد الجدول؛ نعرض أولها ونذكر العدد الكلي.
 const MAX_ERRORS_SHOWN = 200;
@@ -153,8 +154,8 @@ export default function ImportModal({ onClose, onImported }) {
           <div className={`${SUCCESS_BOX} flex items-start gap-2`} role="status">
             <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <span>
-              تم الاستيراد: أُنشئت {result.create_count} قطعة، وحُدِّثت {result.update_count}
-              {result.skipped_count > 0 && `، وتُركت ${result.skipped_count} قطعة موجودة دون تغيير`}.
+              تم الاستيراد: أُنشئت {formatNumber(result.create_count)} قطعة، وحُدِّثت {formatNumber(result.update_count)}
+              {result.skipped_count > 0 && `، وتُركت ${formatNumber(result.skipped_count)} قطعة موجودة دون تغيير`}.
             </span>
           </div>
         )}
@@ -202,7 +203,7 @@ export default function ImportModal({ onClose, onImported }) {
                 </div>
                 {errors.length > MAX_ERRORS_SHOWN && (
                   <p className="mt-1 text-[11px] text-surface-400">
-                    يُعرض أول {MAX_ERRORS_SHOWN} صف من {errors.length} صفاً بها أخطاء.
+                    يُعرض أول {formatNumber(MAX_ERRORS_SHOWN)} صف من {formatNumber(errors.length)} صفاً بها أخطاء.
                   </p>
                 )}
               </div>

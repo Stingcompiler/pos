@@ -3,6 +3,7 @@ import { ShoppingCart, Wrench } from 'lucide-react';
 import { mediaUrl } from '../../api/media';
 import { formatPriceCompact } from '../../utils/currency';
 import { STORE_BADGE, STORE_CARD, STORE_PRIMARY } from './storeStyles';
+import { formatNumber } from '../../utils/numbers';
 
 const CARS_SHOWN = 2;
 
@@ -35,7 +36,7 @@ export default function PartCard({ part, onAdd }) {
         <p className="text-xs text-slate-600">
           {cars.length > 0
             ? `تناسب: ${cars.slice(0, CARS_SHOWN).map((car) => `${car.brand} ${car.model_name}`).join('، ')}${
-              cars.length > CARS_SHOWN ? ` و${cars.length - CARS_SHOWN} غيرها` : ''}`
+              cars.length > CARS_SHOWN ? ` و${formatNumber(cars.length - CARS_SHOWN)} غيرها` : ''}`
             : 'قطعة عامة — تحقق من المواصفات'}
         </p>
         <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">

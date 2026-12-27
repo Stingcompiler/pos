@@ -4,6 +4,7 @@ import api from '../api/axios';
 import { Bell, ShoppingCart, Mail, Check, Inbox } from 'lucide-react';
 import { DATE_LOCALE } from '../utils/dates';
 import { useAuth } from '../context/useAuth';
+import { formatNumber } from '../utils/numbers';
 
 // ─── نداءات الـ API في نطاق الوحدة ───
 // تُعيد البيانات فقط بلا setState، حتى تبقى كتابة الحالة في مكوّن React وحده.
@@ -106,14 +107,14 @@ function NotificationBell() {
       {/* Bell Icon Toggle */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={unreadCount > 0 ? `الإشعارات، ${unreadCount} غير مقروءة` : 'الإشعارات'}
+        aria-label={unreadCount > 0 ? `الإشعارات، ${formatNumber(unreadCount)} غير مقروءة` : 'الإشعارات'}
         aria-expanded={isOpen}
         className="relative p-2 rounded-xl bg-white/5 border border-white/10 text-surface-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer flex items-center justify-center h-10 w-10 focus:outline-none"
       >
         <Bell className="w-5 h-5" aria-hidden="true" />
         {unreadCount > 0 && (
           <span aria-hidden="true" className="absolute -top-1 -left-1 bg-dal-red text-white text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center border border-surface-950 font-mono">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount > 99 ? '٩٩+' : formatNumber(unreadCount)}
           </span>
         )}
       </button>
@@ -128,7 +129,7 @@ function NotificationBell() {
               <h3 className="text-sm font-bold text-white">إشعارات النظام</h3>
               {unreadCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-dal-red/10 text-dal-red text-[10px] font-bold">
-                  {unreadCount} جديد
+                  {formatNumber(unreadCount)} جديد
                 </span>
               )}
             </div>

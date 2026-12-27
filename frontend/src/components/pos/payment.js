@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { centsToAmount, fromCents, parseAmountInput, toCents } from './money';
 
 /**
@@ -22,7 +22,7 @@ export const EMPTY_PAYMENT = {
 
 const INVALID_AMOUNT = 'أدخل مبلغاً صحيحاً (بحد أقصى خانتين عشريتين).';
 
-const money = (cents) => formatCurrency(fromCents(cents));
+const money = (cents) => formatCurrencyCompact(fromCents(cents));
 
 /** رصيد العميل وحدّه وما بقي له من آجل؛ null بلا عميل. */
 export function creditStatus(customer) {

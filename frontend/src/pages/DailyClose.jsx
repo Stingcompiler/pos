@@ -7,7 +7,7 @@ import { useAuth } from '../context/useAuth';
 import useReceiptSettings from '../hooks/useReceiptSettings';
 import PrintArea from '../components/PrintArea';
 import { apiErrorMessage, fetchAllPages, localDateString } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import { parseMoneyInput } from '../components/cash/cashMath';
 import { formatDay } from '../components/cash/format';
 import { ErrorState, InlineAlert, LoadingState, PageHeader } from '../components/cash/PageStates';
@@ -19,6 +19,7 @@ import OwnerCashPanel from '../components/cash/OwnerCashPanel';
 import CloseDayPanel from '../components/cash/CloseDayPanel';
 import RecentCloses from '../components/cash/RecentCloses';
 import DailySummaryPrint from '../components/cash/DailySummaryPrint';
+import { formatNumber } from '../utils/numbers';
 
 // مهلة قبل إعادة حساب الملخص أثناء كتابة نقد البداية: طلب واحد بعد التوقف لا طلب لكل حرف.
 const OPENING_DEBOUNCE_MS = 500;
@@ -257,7 +258,7 @@ export default function DailyClose() {
           type="button"
           onClick={startPrint}
           disabled={!ready || expensesStatus !== 'ready'}
-          className="px-4 h-10 rounded-xl gradient-primary text-white text-sm font-semibold transition flex items-center gap-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 h-10 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-surface-200 text-sm font-semibold transition flex items-center gap-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >
           <Printer className="w-4 h-4" aria-hidden="true" />
           طباعة الملخص
@@ -316,19 +317,19 @@ export default function DailyClose() {
             <StatCard
               icon={ShoppingCart}
               label="إجمالي المبيعات"
-              value={formatCurrency(summary.sales_total)}
-              hint={`${summary.sales_count} فاتورة`}
+              value={formatCurrencyCompact(summary.sales_total)}
+              hint={`${formatNumber(summary.sales_count)} فاتورة`}
             />
-            <StatCard icon={FileText} label="منها آجل (دين)" value={formatCurrency(summary.credit_sales)} tone="warning" />
-            <StatCard icon={HandCoins} label="تحصيلات ديون" value={formatCurrency(summary.collections)} tone="success" />
+            <StatCard icon={FileText} label="منها آجل (دين)" value={formatCurrencyCompact(summary.credit_sales)} tone="warning" />
+            <StatCard icon={HandCoins} label="تحصيلات ديون" value={formatCurrencyCompact(summary.collections)} tone="success" />
             <StatCard
               icon={Undo2}
               label="المرتجعات"
-              value={formatCurrency(summary.returns_total)}
-              hint={`${summary.returns_count} مرتجع`}
+              value={formatCurrencyCompact(summary.returns_total)}
+              hint={`${formatNumber(summary.returns_count)} مرتجع`}
               tone="danger"
             />
-            <StatCard icon={Receipt} label="المصروفات" value={formatCurrency(summary.expenses_total)} tone="neutral" />
+            <StatCard icon={Receipt} label="المصروفات" value={formatCurrencyCompact(summary.expenses_total)} tone="neutral" />
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">

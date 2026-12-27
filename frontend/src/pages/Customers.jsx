@@ -8,7 +8,7 @@ import {
 import { useAuth } from '../context/useAuth';
 import confirmAction from '../utils/confirmAction';
 import { apiErrorMessage } from '../utils/api';
-import { formatCurrencyCompact as formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact as formatCurrencyCompact } from '../utils/currency';
 import Pagination from '../components/sales/Pagination';
 import ModalShell from '../components/sales/ModalShell';
 import useDebouncedValue from '../components/sales/useDebouncedValue';
@@ -17,6 +17,7 @@ import {
   CUSTOMER_TYPE_OPTIONS, CUSTOMER_TYPE_STYLES, cleanParams, isPrivilegedRole, normalizeList, toCents,
 } from '../components/sales/salesUtils';
 import Form, { FieldError } from '../components/Form';
+import { formatNumber } from '../utils/numbers';
 
 const PAGE_SIZE = 24;
 
@@ -203,7 +204,7 @@ export default function Customers() {
             إدارة العملاء
           </h1>
           <p className="text-sm text-surface-400 flex items-center gap-2">
-            سجل وملفات العملاء{loaded ? ` · ${list.count} عميل` : ''}
+            سجل وملفات العملاء{loaded ? ` · ${formatNumber(list.count)} عميل` : ''}
             {loading && loaded && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary-400" aria-label="جارٍ التحديث" />}
           </p>
         </div>
@@ -362,7 +363,7 @@ export default function Customers() {
                       </span>
                       {discount > 0 && (
                         <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-surface-300">
-                          خصم {discount}%
+                          خصم {formatNumber(discount)}٪
                         </span>
                       )}
                     </div>
@@ -370,12 +371,12 @@ export default function Customers() {
                     <dl className="grid grid-cols-2 gap-4 pt-1">
                       <div>
                         <dt className="text-xs text-surface-400">الرصيد</dt>
-                        <dd className={`text-sm font-bold nums ${balanceTone(cust.balance)}`}>{formatCurrency(cust.balance)}</dd>
+                        <dd className={`text-sm font-bold nums ${balanceTone(cust.balance)}`}>{formatCurrencyCompact(cust.balance)}</dd>
                       </div>
                       <div>
                         <dt className="text-xs text-surface-400">حد الائتمان</dt>
                         <dd className={`text-sm font-bold nums ${hasLimit ? 'text-white' : 'text-surface-400'}`}>
-                          {hasLimit ? formatCurrency(cust.credit_limit) : 'لا آجل'}
+                          {hasLimit ? formatCurrencyCompact(cust.credit_limit) : 'لا آجل'}
                         </dd>
                       </div>
                     </dl>

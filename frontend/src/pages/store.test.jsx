@@ -102,10 +102,10 @@ describe('المتجر: القائمة', () => {
   it('الإضافة تفتح السلة، وEscape يغلقها', async () => {
     open('/shop');
     fireEvent.click(await screen.findByRole('button', { name: 'أضف طرمبة بنزين إلى السلة' }));
-    expect(screen.getByRole('dialog', { name: 'سلة التسوق (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'سلة التسوق (١)' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'فتح سلة التسوق (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'فتح سلة التسوق (١)' })).toBeInTheDocument();
   });
 });
 

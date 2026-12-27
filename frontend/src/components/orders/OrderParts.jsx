@@ -1,4 +1,5 @@
 import { CheckCircle, ChevronDown, ChevronUp, Clock, MessageSquare, ReceiptText, XCircle } from 'lucide-react';
+import { formatNumber } from '../../utils/numbers';
 import { whatsAppLink } from '../../utils/phone';
 
 /** أجزاء الطلب المشتركة بين سطر الجدول وبطاقة الهاتف. */
@@ -77,7 +78,7 @@ export function OrderActions({ order, detailsId, expanded, updating, onToggle, o
         aria-label={`قطع الطلب #${order.id}`}
         className={`rounded-lg bg-surface-700/60 text-surface-200 font-semibold hover:bg-surface-700 transition-colors flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${size} ${touch ? 'w-full' : ''}`}
       >
-        القطع ({order.items.length})
+        القطع ({formatNumber(order.items.length)})
         <Chevron className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
     </div>

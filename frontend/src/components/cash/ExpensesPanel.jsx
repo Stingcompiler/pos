@@ -3,7 +3,7 @@ import { Loader2, Lock, Plus, Receipt, Trash2 } from 'lucide-react';
 import api from '../../api/axios';
 import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage, fetchAllPages } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { EXPENSE_CATEGORIES, parseMoneyInput, toCents } from './cashMath';
 import { EmptyState, ErrorState, InlineAlert, LoadingState } from './PageStates';
 
@@ -88,7 +88,7 @@ export default function ExpensesPanel({
   const handleDelete = async (expense) => {
     const confirmed = await confirmAction({
       title: `حذف مصروف «${expense.category}»؟`,
-      message: `المبلغ ${formatCurrency(expense.amount)}. لا يمكن التراجع عن الحذف.`,
+      message: `المبلغ ${formatCurrencyCompact(expense.amount)}. لا يمكن التراجع عن الحذف.`,
       confirmLabel: 'حذف المصروف',
     });
     if (!confirmed) return;
@@ -115,7 +115,7 @@ export default function ExpensesPanel({
         </h2>
         {status === 'ready' && expenses.length > 0 && (
           <span className="text-xs text-surface-400">
-            الإجمالي: <strong className="text-white tabular-nums">{formatCurrency(total)}</strong>
+            الإجمالي: <strong className="text-white tabular-nums">{formatCurrencyCompact(total)}</strong>
           </span>
         )}
       </div>
@@ -209,7 +209,7 @@ export default function ExpensesPanel({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl gradient-primary text-white text-sm font-semibold transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-surface-200 text-sm font-semibold transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
               إضافة المصروف
@@ -243,7 +243,7 @@ export default function ExpensesPanel({
               {expenses.map((expense) => (
                 <tr key={expense.id}>
                   <td className="p-3 font-semibold text-white">{expense.category}</td>
-                  <td className="p-3 tabular-nums font-semibold">{formatCurrency(expense.amount)}</td>
+                  <td className="p-3 tabular-nums font-semibold">{formatCurrencyCompact(expense.amount)}</td>
                   <td className="p-3 text-xs">
                     {expense.method === 'bank'
                       ? <span className="text-primary-300">تحويل — {expense.bank_account_name || 'حساب بنكي'}</span>

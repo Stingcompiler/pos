@@ -6,6 +6,7 @@ import { useCart } from '../../context/useCart';
 import BrandMark from '../BrandMark';
 import CartDrawer from './CartDrawer';
 import CheckoutModal from './CheckoutModal';
+import { formatNumber } from '../../utils/numbers';
 
 const HEADER_BTN = 'relative w-11 h-11 shrink-0 flex items-center justify-center rounded-xl text-white hover:bg-white/10 cursor-pointer';
 
@@ -87,11 +88,11 @@ export default function StoreShell({ siteName, logo, search, onSearch, cartOpen,
               className="w-full h-11 ps-10 pe-3 rounded-xl bg-white text-dal-dark placeholder-gray-500 text-base md:text-sm"
             />
           </form>
-          <button type="button" onClick={() => setCartOpen(true)} aria-label={`فتح سلة التسوق (${cartCount})`} className={HEADER_BTN}>
+          <button type="button" onClick={() => setCartOpen(true)} aria-label={`فتح سلة التسوق (${formatNumber(cartCount)})`} className={HEADER_BTN}>
             <ShoppingCart className="w-5 h-5" aria-hidden="true" />
             {cartCount > 0 && (
               <span aria-hidden="true" className="absolute top-0 right-0 min-w-5 h-5 px-1 rounded-full bg-white text-dal-dark text-xs font-bold flex items-center justify-center nums">
-                {cartCount}
+                {formatNumber(cartCount)}
               </span>
             )}
           </button>

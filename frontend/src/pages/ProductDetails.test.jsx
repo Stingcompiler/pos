@@ -48,10 +48,10 @@ describe('صفحة المنتج: السلة', () => {
     fireEvent.click(plus); fireEvent.click(plus); fireEvent.click(plus);
     expect(screen.getAllByRole('group', { name: 'الكمية' })[0]).toHaveTextContent('3');
     fireEvent.click(screen.getAllByRole('button', { name: 'أضف إلى السلة' })[0]);
-    await waitFor(() => expect(screen.getAllByText(/في السلة: 3/).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(/في السلة: ٣/).length).toBeGreaterThan(0));
     expect(JSON.parse(localStorage.getItem('car_pos_cart'))[0].quantity).toBe(3);
     expect(screen.getAllByText(/أضفتَ كل الكمية المتوفرة/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole('button', { name: 'عرض السلة وإتمام الطلب' })[0]);
-    expect(await screen.findByRole('dialog', { name: 'سلة التسوق (3)' })).toHaveTextContent('طرمبة بنزين أكسنت');
+    expect(await screen.findByRole('dialog', { name: 'سلة التسوق (٣)' })).toHaveTextContent('طرمبة بنزين أكسنت');
   });
 });

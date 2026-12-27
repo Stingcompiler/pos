@@ -9,12 +9,13 @@ import { useAuth } from '../context/useAuth';
 import { isPrivilegedRole, toCents } from '../components/sales/salesUtils';
 import { parseMoneyInput } from '../components/cash/cashMath';
 import { apiErrorMessage } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import Form, { FieldError } from '../components/Form';
 import {
   Truck, Plus, Search, Phone, Mail, MapPin, User,
   Loader2, AlertCircle, Eye, RefreshCw
 } from 'lucide-react';
+import { formatNumber } from '../utils/numbers';
 
 const PAGE_SIZE = 24;
 
@@ -163,10 +164,10 @@ export default function SuppliersList() {
           )}
           {privileged && totalDebt !== null && (
             <span>
-              المستحق لكل الموردين: <strong className="text-white tabular-nums">{formatCurrency(totalDebt)}</strong>
+              المستحق لكل الموردين: <strong className="text-white tabular-nums">{formatCurrencyCompact(totalDebt)}</strong>
             </span>
           )}
-          <span>عدد الموردين: {count}</span>
+          <span>عدد الموردين: {formatNumber(count)}</span>
         </div>
       </div>
 
@@ -235,7 +236,7 @@ export default function SuppliersList() {
                   {toCents(sup.balance) > 0 && (
                     <p className="flex items-center justify-between text-sm">
                       <span className="text-surface-400">المستحق له</span>
-                      <span className="font-bold text-warning-400 tabular-nums">{formatCurrency(sup.balance)}</span>
+                      <span className="font-bold text-warning-400 tabular-nums">{formatCurrencyCompact(sup.balance)}</span>
                     </p>
                   )}
                   <div className="flex items-center gap-2">

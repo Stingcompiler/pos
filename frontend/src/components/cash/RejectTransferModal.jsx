@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Ban, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import CustomerPicker from '../pos/CustomerPicker';
 import ModalShell from '../sales/ModalShell';
 import { InlineAlert } from './PageStates';
@@ -43,7 +43,7 @@ export default function RejectTransferModal({ payment, onClose, onSuccess }) {
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-xs text-surface-400">المبلغ</dt>
-          <dd className="font-bold text-white tabular-nums">{formatCurrency(payment.amount)}</dd>
+          <dd className="font-bold text-white tabular-nums">{formatCurrencyCompact(payment.amount)}</dd>
         </div>
         <div>
           <dt className="text-xs text-surface-400">رقم الإشعار</dt>

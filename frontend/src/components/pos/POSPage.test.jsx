@@ -3,11 +3,15 @@ import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import api from '../../api/axios';
 import { AuthContext } from '../../context/authContext';
 import POS from '../../pages/POS';
+import { clearPosDraft, loadDraftProof } from '../../utils/posDraft';
+import { playScanFeedback } from '../../utils/scanTools';
 
 vi.mock('../../api/axios', () => ({
   API_BASE_URL: '/api/',
   default: { get: vi.fn(), post: vi.fn() },
 }));
+
+vi.mock('../../utils/scanTools', () => ({ playScanFeedback: vi.fn() }));
 
 const PART = {
   id: 7, name: 'فلتر زيت', part_number: 'OF-100', selling_price: '25.00', stock_quantity: 5,
@@ -97,6 +101,33 @@ describe('صفحة نقطة البيع', () => {
     expect(await screen.findByText('فلتر زيت تجاري')).toBeInTheDocument();
     expect(screen.getByText('السلة فارغة')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('90915-YZZE1');
+  });
+
+  it('كل مسح له نتيجة ظاهرة ومسموعة: إضافة، بلوغ المخزون، رمز مجهول', async () => {
+    api.get.mockImplementation((url, config = {}) => {
+      if (url === 'spare-parts/lookup/') {
+        return config.params.code === 'OF-100' ? Promise.resolve({ data: { ...PART, stock_quantity: 2 } }) : notFound();
+      }
+      return Promise.resolve({ data: url === 'bank-accounts/' ? { results: [], next: null } : [] });
+    });
+    render(<POS />);
+
+    await scan('OF-100');
+    expect(await screen.findByText('أُضيفت «فلتر زيت» — في السلة ١')).toBeInTheDocument();
+    expect(playScanFeedback).toHaveBeenLastCalledWith(true);
+    expect(searchBox()).toHaveFocus();
+
+    await scan('OF-100');
+    expect(await screen.findByText('أُضيفت «فلتر زيت» — في السلة ٢')).toBeInTheDocument();
+
+    await scan('OF-100');
+    expect(await screen.findByText(/^لم تُضف: .*بلغت المتوفر/)).toBeInTheDocument();
+    expect(playScanFeedback).toHaveBeenLastCalledWith(false);
+
+    playScanFeedback.mockClear();
+    await scan('مجهول');
+    expect(await screen.findByText(/لا توجد قطع متوفرة في المخزون تطابق «مجهول»/)).toBeInTheDocument();
+    await vi.waitFor(() => expect(playScanFeedback).toHaveBeenCalledWith(false));
   });
 
   it('فشل البحث يظهر كخطأ لا كـ«لا توجد نتائج»', async () => {
@@ -200,6 +231,55 @@ describe('مسودة البيع', () => {
     expect(screen.getByText(/استُعيدت سلة بيع لم يكتمل/)).toBeInTheDocument();
   });
 
+  it('المبلغ المستلم يعود مع السلة', async () => {
+    const { unmount } = await startSale();
+    fireEvent.change(screen.getByLabelText('المبلغ المستلم (اختياري)'), { target: { value: '100' } });
+    unmount();
+    render(asUser(1));
+    await cartItem();
+    expect(screen.getByLabelText('المبلغ المستلم (اختياري)')).toHaveValue('100');
+  });
+
+  describe('صورة إشعار التحويل', () => {
+    const attach = async () => {
+      const view = await startSale();
+      fireEvent.click(screen.getByRole('button', { name: 'تحويل' }));
+      const file = new File(['proof-bytes'], 'proof.png', { type: 'image/png' });
+      fireEvent.change(screen.getByLabelText(/إرفاق صورة الإشعار/), { target: { files: [file] } });
+      return view;
+    };
+    const proofSaved = () => vi.waitFor(() => expect(sessionStorage).toHaveLength(2));
+
+    it('تعود بمحتواها، وتُمحى مع اكتمال البيع', async () => {
+      const { unmount } = await attach();
+      await proofSaved();
+      expect(await loadDraftProof(1).text()).toBe('proof-bytes');
+      expect(loadDraftProof(2)).toBeNull();
+      unmount();
+      render(asUser(1));
+      expect(await screen.findByText('proof.png')).toBeInTheDocument();
+      clearPosDraft();
+      expect(sessionStorage).toHaveLength(0);
+    });
+
+    it('إزالتها تزيلها من المسودة', async () => {
+      await attach();
+      await proofSaved();
+      fireEvent.click(screen.getByRole('button', { name: 'إزالة صورة الإشعار' }));
+      expect(sessionStorage).toHaveLength(1);
+    });
+
+    it('إن لم يتسع لها التخزين تبقى السلة ويُطلب إرفاقها من جديد', async () => {
+      const { unmount } = await attach();
+      await proofSaved();
+      unmount();
+      sessionStorage.removeItem('aspir:pos-draft-proof');
+      render(asUser(1));
+      await cartItem();
+      expect(screen.getByText(/صورة الإشعار لم تُحفظ؛ أرفقها من جديد/)).toBeInTheDocument();
+    });
+  });
+
   it('سلة كاشير لا تظهر لكاشير آخر على الجهاز نفسه', async () => {
     const { unmount } = await startSale();
     unmount();
@@ -285,7 +365,7 @@ describe('مسودة البيع', () => {
     ));
     api.post.mockResolvedValue({ status: 201, data: INVOICE });
     render(asUser(1));
-    await screen.findAllByText(/٣٠٫٠٠/);
+    await screen.findAllByText(/٣٠/);
     pay();
     await screen.findByText(/فاتورة رقم #42/);
     expect(api.post.mock.calls[0][1].expected_total).toBe('30.00');

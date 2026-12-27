@@ -6,7 +6,7 @@ import {
 import api from '../api/axios';
 import ScrollTable from '../components/ScrollTable';
 import { apiErrorMessage, fetchAllPages, localDateString } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import { transferTotals } from '../components/cash/cashMath';
 import { formatDay } from '../components/cash/format';
 import { EmptyState, ErrorState, InlineAlert, LoadingState, PageHeader } from '../components/cash/PageStates';
@@ -16,6 +16,7 @@ import TransferCard from '../components/cash/TransferCard';
 import TransferRow from '../components/cash/TransferRow';
 import { STICKY_END } from '../components/tableStyles';
 import useMediaQuery from '../hooks/useMediaQuery';
+import { formatNumber } from '../utils/numbers';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -319,33 +320,33 @@ export default function Transfers() {
             <StatCard
               icon={ArrowDownCircle}
               label="إجمالي الوارد"
-              value={totalsStatus === 'loading' ? '…' : formatCurrency(totals.incoming)}
-              hint={totalsStatus === 'loading' ? undefined : `${totals.count} تحويل`}
+              value={totalsStatus === 'loading' ? '…' : formatCurrencyCompact(totals.incoming)}
+              hint={totalsStatus === 'loading' ? undefined : `${formatNumber(totals.count)} تحويل`}
             />
             <StatCard
               icon={ShieldCheck}
               label="المطابق منه"
-              value={totalsStatus === 'loading' ? '…' : formatCurrency(totals.verified)}
-              hint={totalsStatus === 'loading' ? undefined : `${verifiedPercent}٪ من الوارد`}
+              value={totalsStatus === 'loading' ? '…' : formatCurrencyCompact(totals.verified)}
+              hint={totalsStatus === 'loading' ? undefined : `${formatNumber(verifiedPercent)}٪ من الوارد`}
               tone="success"
             />
             <StatCard
               icon={CircleAlert}
               label="تحويلات غير مطابقة"
               value={totalsStatus === 'loading' ? '…' : totals.unverifiedCount}
-              hint={totalsStatus !== 'loading' && totals.rejectedCount > 0 ? `${totals.rejectedCount} مرفوض (غير محسوب)` : undefined}
+              hint={totalsStatus !== 'loading' && totals.rejectedCount > 0 ? `${formatNumber(totals.rejectedCount)} مرفوض (غير محسوب)` : undefined}
               tone={totals.unverifiedCount > 0 ? 'warning' : 'success'}
             />
             <StatCard
               icon={ArrowUpCircle}
               label="صادر (ردّ مبالغ للعملاء)"
-              value={totalsStatus === 'loading' ? '…' : formatCurrency(totals.refunds)}
+              value={totalsStatus === 'loading' ? '…' : formatCurrencyCompact(totals.refunds)}
               tone="danger"
             />
           </div>
           <p className="text-[11px] text-surface-400">
             الإجماليات حسب التاريخ والحساب والبحث، بغضّ النظر عن فلتر حالة المطابقة.
-            {totalsPartial && ' محسوبة على أحدث 2000 تحويل فقط؛ اختر يوماً لإجماليات دقيقة.'}
+            {totalsPartial && ' محسوبة على أحدث ٢٠٠٠ تحويل فقط؛ اختر يوماً لإجماليات دقيقة.'}
           </p>
         </div>
       )}
@@ -359,7 +360,7 @@ export default function Transfers() {
             <Landmark className="w-4 h-4 text-primary-400" aria-hidden="true" />
             التحويلات البنكية
           </h2>
-          {listStatus === 'ready' && <span className="text-xs text-surface-400">العدد: {count}</span>}
+          {listStatus === 'ready' && <span className="text-xs text-surface-400">العدد: {formatNumber(count)}</span>}
         </div>
 
         {listStatus === 'loading' ? (

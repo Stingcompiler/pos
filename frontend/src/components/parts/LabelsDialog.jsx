@@ -4,6 +4,7 @@ import { isEncodable } from '../../utils/barcode';
 import PartsModal from './PartsModal';
 import { labelCode } from './partForm';
 import { BTN_PRIMARY, BTN_SECONDARY, CHECKBOX_CLASS, HINT_CLASS, INPUT_CLASS, LABEL_CLASS } from './styles';
+import { formatNumber } from '../../utils/numbers';
 
 const MAX_COPIES = 100;
 
@@ -27,7 +28,7 @@ export default function LabelsDialog({ parts, onClose, onPrint }) {
     <PartsModal title="طباعة ملصقات" onClose={onClose} maxWidth="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <p className="text-xs text-surface-400">
-          القطع المحددة: <span className="font-bold text-white">{parts.length}</span>
+          القطع المحددة: <span className="font-bold text-white">{formatNumber(parts.length)}</span>
           {validCopies && (
             <>
               {' — '}إجمالي الملصقات: <span className="font-bold text-white">{parts.length * copiesNumber}</span>

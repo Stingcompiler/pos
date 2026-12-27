@@ -104,7 +104,7 @@ describe('قائمة الموردين', () => {
   it('تعرض المستحق وتصفّي عليه', async () => {
     renderList();
     expect(await screen.findByText('المستحق له')).toBeInTheDocument();
-    expect(await screen.findByText(/المستحق لكل الموردين/)).toHaveTextContent('٢٥٠٫٠٠');
+    expect(await screen.findByText(/المستحق لكل الموردين/)).toHaveTextContent('٢٥٠');
     fireEvent.click(screen.getByLabelText('من لهم مستحقات فقط'));
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('suppliers/', {
       params: expect.objectContaining({ has_balance: 1 }),

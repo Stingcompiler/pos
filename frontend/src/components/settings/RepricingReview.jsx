@@ -3,9 +3,10 @@ import { ArrowDown, ArrowUp, CheckCheck, Info, ListChecks, Loader2, RefreshCw } 
 import api from '../../api/axios';
 import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { formatRate, priceChange } from './pricingHelpers';
 import { LoadingBlock, Notice, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS, SectionCard } from './SettingsUi';
+import { formatNumber } from '../../utils/numbers';
 
 function ChangeCell({ oldPrice, newPrice }) {
   const { diff, percent, direction } = priceChange(oldPrice, newPrice);
@@ -19,8 +20,8 @@ function ChangeCell({ oldPrice, newPrice }) {
     >
       <Icon className="w-3 h-3" aria-hidden="true" />
       <span className="sr-only">{up ? 'زيادة' : 'انخفاض'}</span>
-      <span dir="ltr">{up ? '+' : '−'}{formatCurrency(Math.abs(diff))}</span>
-      {percent !== null && <span className="opacity-75">({Math.abs(percent).toFixed(1)}%)</span>}
+      <span dir="ltr">{up ? '+' : '−'}{formatCurrencyCompact(Math.abs(diff))}</span>
+      {percent !== null && <span className="opacity-75">({formatNumber(Math.abs(percent))}٪)</span>}
     </span>
   );
 }
@@ -66,7 +67,7 @@ export default function RepricingReview({ refreshKey = 0 }) {
   const apply = async () => {
     if (!changes.length) return;
     const confirmed = await confirmAction({
-      title: `تحديث سعر بيع ${changes.length} قطعة؟`,
+      title: `تحديث سعر بيع ${formatNumber(changes.length)} قطعة؟`,
       message: `ستُطبَّق الأسعار كما في الجدول${noDecrease ? '، دون خفض أي سعر' : ''}. تظهر فوراً في نقطة البيع والمتجر.`,
       confirmLabel: 'تطبيق الأسعار',
       danger: false,
@@ -83,7 +84,7 @@ export default function RepricingReview({ refreshKey = 0 }) {
       });
       setMessage(
         data.count
-          ? `تم تحديث أسعار ${data.count} قطعة بنجاح.`
+          ? `تم تحديث أسعار ${formatNumber(data.count)} قطعة بنجاح.`
           : 'لم تتغيّر أي أسعار — ربما طُبّقت مسبقاً.',
       );
       await loadPreview();
@@ -140,8 +141,8 @@ export default function RepricingReview({ refreshKey = 0 }) {
         </div>
         {preview && !loading && changes.length > 0 && (
           <p className="text-xs text-surface-400">
-            {changes.length} قطعة: <span className="text-warning-400">{increases} زيادة</span>
-            {decreases > 0 && <> · <span className="text-primary-300">{decreases} انخفاض</span></>}
+            {formatNumber(changes.length)} قطعة: <span className="text-warning-400">{formatNumber(increases)} زيادة</span>
+            {decreases > 0 && <> · <span className="text-primary-300">{formatNumber(decreases)} انخفاض</span></>}
           </p>
         )}
       </div>
@@ -179,9 +180,9 @@ export default function RepricingReview({ refreshKey = 0 }) {
                   </td>
                   <td className="px-4 py-2.5 text-left font-mono text-surface-300">{formatRate(change.rate)}</td>
                   <td className="px-4 py-2.5 text-left font-mono whitespace-nowrap">
-                    <span className="text-surface-400 line-through">{formatCurrency(change.old_price)}</span>
+                    <span className="text-surface-400 line-through">{formatCurrencyCompact(change.old_price)}</span>
                     <span className="text-surface-400 mx-1.5" aria-hidden="true">←</span>
-                    <span className="text-white font-bold">{formatCurrency(change.new_price)}</span>
+                    <span className="text-white font-bold">{formatCurrencyCompact(change.new_price)}</span>
                   </td>
                   <td className="px-4 py-2.5 text-left whitespace-nowrap">
                     <ChangeCell oldPrice={change.old_price} newPrice={change.new_price} />
@@ -206,7 +207,7 @@ export default function RepricingReview({ refreshKey = 0 }) {
             ) : (
               <CheckCheck className="w-4 h-4" aria-hidden="true" />
             )}
-            <span>تطبيق التسعير الجديد ({changes.length})</span>
+            <span>تطبيق التسعير الجديد ({formatNumber(changes.length)})</span>
           </button>
         </div>
       )}

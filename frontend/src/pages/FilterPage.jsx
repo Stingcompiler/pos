@@ -8,6 +8,7 @@ import { getPublicSettings } from '../utils/publicSettings';
 import PartCard from '../components/shop/PartCard';
 import StoreShell from '../components/shop/StoreShell';
 import { STORE_CARD, STORE_INPUT, STORE_LABEL, STORE_SECONDARY } from '../components/shop/storeStyles';
+import { formatNumber } from '../utils/numbers';
 
 /** قائمة قطع المتجر: البحث في الرأس دائماً، والتصفية بالقسم والسيارة بجانب النتائج. */
 export default function FilterPage() {
@@ -143,13 +144,13 @@ export default function FilterPage() {
           <div>
             <h1 className="text-lg md:text-2xl font-bold text-dal-dark">قطع الغيار</h1>
             <p role="status" className="text-sm text-slate-600">
-              {partsLoading ? 'جارٍ البحث…' : partsError && parts.length === 0 ? '' : `${totalCount} قطعة`}
+              {partsLoading ? 'جارٍ البحث…' : partsError && parts.length === 0 ? '' : `${formatNumber(totalCount)} قطعة`}
             </p>
           </div>
           <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-controls="shop-filters"
             className={`${STORE_SECONDARY} lg:hidden`}>
             <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-            تصفية{filterCount > 0 && ` (${filterCount})`}
+            تصفية{filterCount > 0 && ` (${formatNumber(filterCount)})`}
             {filtersOpen ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
           </button>
         </div>
@@ -219,7 +220,7 @@ export default function FilterPage() {
                 {nextPage && (
                   <button type="button" onClick={loadMore} disabled={loadingMore} className={STORE_SECONDARY}>
                     {loadingMore && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                    تحميل المزيد ({parts.length} من {totalCount})
+                    تحميل المزيد ({formatNumber(parts.length)} من {formatNumber(totalCount)})
                   </button>
                 )}
               </div>

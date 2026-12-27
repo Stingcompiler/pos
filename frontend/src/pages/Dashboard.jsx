@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/useAuth';
 import { apiErrorMessage } from '../utils/api';
-import { formatCurrencyCompact as formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact as formatCurrencyCompact } from '../utils/currency';
 import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 
 // حركة المال اليوم: تُعرض كقائمة هادئة لا كبطاقة لكل رقم.
@@ -84,7 +84,7 @@ export default function Dashboard() {
     },
     outstanding > 0 && {
       key: 'debts', to: '/customers?filter=debtors', cta: 'العملاء المدينون', tone: 'text-warning-400',
-      title: 'ديون العملاء المستحقة', value: `${formatCurrency(outstanding)} ج.س`,
+      title: 'ديون العملاء المستحقة', value: `${formatCurrencyCompact(outstanding)} ج.س`,
     },
   ].filter(Boolean);
 
@@ -102,7 +102,7 @@ export default function Dashboard() {
         <div className="p-6">
           <h2 id="revenue-heading" className="text-sm text-surface-400">إيرادات اليوم (صافية)</h2>
           <p className="text-4xl sm:text-5xl font-extrabold text-white nums mt-2">
-            {formatCurrency(stats.today_revenue)} <span className="text-lg font-medium text-surface-400">ج.س</span>
+            {formatCurrencyCompact(stats.today_revenue)} <span className="text-lg font-medium text-surface-400">ج.س</span>
           </p>
           <p className="text-sm text-surface-400 mt-3">
             من {formatCount(stats.today_invoices)} فاتورة
@@ -112,7 +112,7 @@ export default function Dashboard() {
           {todayLines.map((line) => (
             <div key={line.key} className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-sm text-surface-400">{line.label}</dt>
-              <dd className="text-sm font-bold text-white nums">{formatCurrency(stats[line.key])}</dd>
+              <dd className="text-sm font-bold text-white nums">{formatCurrencyCompact(stats[line.key])}</dd>
             </div>
           ))}
         </dl>
@@ -173,7 +173,7 @@ export default function Dashboard() {
       </section>
 
       <p className="text-xs text-surface-400 text-center nums">
-        {formatCount(stats.total_invoices)} فاتورة · {formatCount(stats.total_parts)} قطعة · إجمالي الإيرادات {formatCurrency(stats.total_revenue)} ج.س
+        {formatCount(stats.total_invoices)} فاتورة · {formatCount(stats.total_parts)} قطعة · إجمالي الإيرادات {formatCurrencyCompact(stats.total_revenue)} ج.س
       </p>
     </div>
   );

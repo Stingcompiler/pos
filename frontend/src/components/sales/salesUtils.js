@@ -6,6 +6,7 @@
  */
 
 import { DATE_LOCALE } from '../../utils/dates';
+import { formatNumber } from '../../utils/numbers';
 
 export const PRIVILEGED_ROLES = ['manager', 'supervisor'];
 
@@ -97,7 +98,7 @@ export function hasReturnableItems(invoice) {
 /** "2 (أُرجع 1)" — الكمية المباعة مع ما أُرجع منها. */
 export function quantityLabel(item) {
   const returned = Number(item.returned_quantity || 0);
-  return returned > 0 ? `${item.quantity} (أُرجع ${returned})` : String(item.quantity);
+  return returned > 0 ? `${formatNumber(item.quantity)} (أُرجع ${formatNumber(returned)})` : formatNumber(item.quantity);
 }
 
 /**

@@ -5,7 +5,7 @@ import api from '../api/axios';
 import { useAuth } from '../context/useAuth';
 import useReceiptSettings from '../hooks/useReceiptSettings';
 import { apiErrorMessage } from '../utils/api';
-import { formatCurrency } from '../utils/currency';
+import { formatCurrencyCompact } from '../utils/currency';
 import Pagination from '../components/sales/Pagination';
 import PaymentMethodBadge from '../components/sales/PaymentMethodBadge';
 import InvoiceDetailPanel from '../components/sales/InvoiceDetailPanel';
@@ -16,6 +16,7 @@ import useInvoiceDetails from '../components/sales/useInvoiceDetails';
 import {
   PAYMENT_METHOD_OPTIONS, cleanParams, formatDateTime, isPrivilegedRole, normalizeList,
 } from '../components/sales/salesUtils';
+import { formatNumber } from '../utils/numbers';
 
 const PAGE_SIZE = 25;
 const METHOD_FILTERS = [{ value: '', label: 'الكل' }, ...PAYMENT_METHOD_OPTIONS];
@@ -106,7 +107,7 @@ export default function Invoices() {
   const handleReturnSuccess = async (saleReturn) => {
     const invoiceId = returnInvoice.id;
     setReturnInvoice(null);
-    setNotice(`تم تسجيل المرتجع #${saleReturn.id} من فاتورة #${invoiceId} بقيمة ${formatCurrency(saleReturn.total_amount)}.`);
+    setNotice(`تم تسجيل المرتجع #${saleReturn.id} من فاتورة #${invoiceId} بقيمة ${formatCurrencyCompact(saleReturn.total_amount)}.`);
     await loadDetail(invoiceId);
   };
 
@@ -116,7 +117,7 @@ export default function Invoices() {
         <div>
           <h1 className="text-xl font-bold text-white">الفواتير</h1>
           <p className="text-sm text-surface-400 flex items-center gap-2">
-            سجل المبيعات{loaded ? ` · ${list.count} فاتورة` : ''}
+            سجل المبيعات{loaded ? ` · ${formatNumber(list.count)} فاتورة` : ''}
             {loading && loaded && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary-400" aria-label="جارٍ التحديث" />}
           </p>
         </div>
@@ -265,13 +266,13 @@ export default function Invoices() {
                         )}
                         <p className="text-xs text-surface-400 truncate">
                           {formatDateTime(inv.created_at)}
-                          {inv.items_count != null ? ` · ${inv.items_count} بند` : ''}
+                          {inv.items_count != null ? ` · ${formatNumber(inv.items_count)} بند` : ''}
                           {inv.cashier_name ? ` · ${inv.cashier_name}` : ''}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <p className="text-base sm:text-lg font-bold text-accent-400">{formatCurrency(inv.total_amount)}</p>
+                      <p className="text-base sm:text-lg font-bold text-accent-400">{formatCurrencyCompact(inv.total_amount)}</p>
                       {expanded
                         ? <ChevronUp className="w-5 h-5 text-surface-400" aria-hidden="true" />
                         : <ChevronDown className="w-5 h-5 text-surface-400" aria-hidden="true" />}

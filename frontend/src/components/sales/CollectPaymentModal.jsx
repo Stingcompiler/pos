@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { HandCoins, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import ModalShell from './ModalShell';
 import BankTransferFields from './BankTransferFields';
 import {
@@ -59,7 +59,7 @@ export default function CollectPaymentModal({ customer, onClose, onSuccess }) {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="flex items-center justify-between p-3 rounded-xl bg-danger-600/10 border border-danger-500/20">
           <span className="text-xs text-surface-300">الرصيد المستحق</span>
-          <span className="text-base font-bold text-danger-400">{formatCurrency(customer.balance)}</span>
+          <span className="text-base font-bold text-danger-400">{formatCurrencyCompact(customer.balance)}</span>
         </div>
 
         <fieldset>
@@ -102,7 +102,7 @@ export default function CollectPaymentModal({ customer, onClose, onSuccess }) {
             className={inputClass}
             dir="ltr"
           />
-          <p className="mt-1 text-[11px] text-surface-400">الحد الأقصى: {formatCurrency(customer.balance)}</p>
+          <p className="mt-1 text-[11px] text-surface-400">الحد الأقصى: {formatCurrencyCompact(customer.balance)}</p>
         </div>
 
         {method === 'bank' && (

@@ -52,7 +52,7 @@ describe('RepricingReview', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /تطبيق التسعير الجديد/ }));
 
-    expect(await screen.findByText('تم تحديث أسعار 2 قطعة بنجاح.')).toBeInTheDocument();
+    expect(await screen.findByText('تم تحديث أسعار ٢ قطعة بنجاح.')).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith('pricing/', { allow_decrease: true, part_ids: [1, 2] });
   });
 

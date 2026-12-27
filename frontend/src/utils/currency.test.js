@@ -80,3 +80,19 @@ describe('formatCurrencyCompact', () => {
     expect(formatCurrencyCompact(null)).toBe('٠');
   });
 });
+
+describe('أين تظهر «٫٠٠»', () => {
+  // الورق (إيصال، كشف، ملصق، تقرير) بخانتين دائماً؛ الشاشات بلا «٫٠٠».
+  const PAPER = ['Receipt.jsx', 'StatementDocument.jsx', 'DailySummaryPrint.jsx', 'LabelsPrint.jsx', 'Reports.jsx'];
+  const sources = import.meta.glob(['../pages/*.jsx', '../components/**/*.{js,jsx}', '!../**/*.test.*'], {
+    query: '?raw', import: 'default', eager: true,
+  });
+
+  it('الشاشات تستعمل التنسيق المختصر وحده', () => {
+    const offenders = Object.entries(sources)
+      .filter(([path]) => !PAPER.includes(path.split('/').pop()))
+      .filter(([, code]) => /\bformat(Currency|Price)\(/.test(code))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+});

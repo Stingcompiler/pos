@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, InlineAlert, LoadingState } from '../cash/PageS
 import ModalShell from '../sales/ModalShell';
 import { formatDate, formatDateTime, toCents } from '../sales/salesUtils';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 
 function CancelPaymentModal({ supplierId, entry, onClose, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
@@ -27,7 +27,7 @@ function CancelPaymentModal({ supplierId, entry, onClose, onSuccess }) {
   return (
     <ModalShell title="إلغاء سداد" icon={Undo2} onClose={onClose} busy={submitting}>
       <p className="text-sm text-surface-300 leading-relaxed">
-        يُحذف سداد {formatCurrency(entry.paid)} ويعود مستحقاً للمورد، ويعود أثره على الصندوق أو الحساب البنكي.
+        يُحذف سداد {formatCurrencyCompact(entry.paid)} ويعود مستحقاً للمورد، ويعود أثره على الصندوق أو الحساب البنكي.
         استخدمه لتصحيح سداد سُجّل خطأً فقط.
       </p>
       {error && <InlineAlert>{error}</InlineAlert>}
@@ -119,16 +119,16 @@ export default function SupplierAccount({ supplierId, version, canCancel, onChan
                   {entry.reference}
                   {entry.note && <span className="block text-xs text-surface-400">{entry.note}</span>}
                 </td>
-                <td className="p-3 tabular-nums whitespace-nowrap">{toCents(entry.owed) > 0 ? formatCurrency(entry.owed) : ''}</td>
-                <td className="p-3 tabular-nums whitespace-nowrap">{toCents(entry.paid) > 0 ? formatCurrency(entry.paid) : ''}</td>
-                <td className="p-3 tabular-nums whitespace-nowrap font-bold text-white">{formatCurrency(entry.balance)}</td>
+                <td className="p-3 tabular-nums whitespace-nowrap">{toCents(entry.owed) > 0 ? formatCurrencyCompact(entry.owed) : ''}</td>
+                <td className="p-3 tabular-nums whitespace-nowrap">{toCents(entry.paid) > 0 ? formatCurrencyCompact(entry.paid) : ''}</td>
+                <td className="p-3 tabular-nums whitespace-nowrap font-bold text-white">{formatCurrencyCompact(entry.balance)}</td>
                 {canCancel && (
                   <td className="p-3 text-left">
                     {entry.type === 'payment' && (
                       <button
                         type="button"
                         onClick={() => setToCancel(entry)}
-                        aria-label={`إلغاء سداد ${formatCurrency(entry.paid)}`}
+                        aria-label={`إلغاء سداد ${formatCurrencyCompact(entry.paid)}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-danger-400 hover:bg-danger-500/10 transition-colors font-semibold cursor-pointer"
                       >
                         <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />

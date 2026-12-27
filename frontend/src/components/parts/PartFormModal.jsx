@@ -4,7 +4,7 @@ import api from '../../api/axios';
 import FileInput from '../FileInput';
 import { mediaUrl } from '../../api/media';
 import { apiErrorMessage } from '../../utils/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import PartsModal from './PartsModal';
 import StockAdjustModal from './StockAdjustModal';
 import {
@@ -351,7 +351,7 @@ export default function PartFormModal({
                 <div>
                   <span id="part-form-cost-label" className={LABEL_CLASS}>سعر الشراء (متوسط التكلفة)</span>
                   <output aria-labelledby="part-form-cost-label" className={READONLY_BOX}>
-                    {formatCurrency(detail?.purchase_price)}
+                    {formatCurrencyCompact(detail?.purchase_price)}
                   </output>
                   <p className={HINT_CLASS}>يتغيّر عبر التوريد (متوسط التكلفة)</p>
                 </div>
@@ -460,11 +460,11 @@ export default function PartFormModal({
                 <div className="p-3 rounded-xl bg-accent-500/10 border border-accent-500/20 text-xs" aria-live="polite">
                   <p className="text-surface-300">
                     السعر المقترح بسعر الصرف الحالي:{' '}
-                    <span className="text-accent-400 font-extrabold font-mono text-sm">{formatCurrency(suggestion.value)}</span>
+                    <span className="text-accent-400 font-extrabold font-mono text-sm">{formatCurrencyCompact(suggestion.value)}</span>
                   </p>
                   <p className="text-surface-400 mt-1">
                     {suggestion.withMarkup
-                      ? `= ${form.foreign_cost} ${form.cost_currency} × ${formatCurrency(rate)} × (1 + ${markup.value}% ${MARKUP_SOURCE_LABELS[markup.source]})`
+                      ? `= ${form.foreign_cost} ${form.cost_currency} × ${formatCurrencyCompact(rate)} × (1 + ${markup.value}% ${MARKUP_SOURCE_LABELS[markup.source]})`
                         + (Number(siteDefaults?.price_rounding) > 0 ? ` مقرّباً لأعلى إلى ${siteDefaults.price_rounding}` : '')
                       : `= التكلفة × سعر الصرف فقط (هامش المؤسسة غير معروف حالياً)`}
                   </p>

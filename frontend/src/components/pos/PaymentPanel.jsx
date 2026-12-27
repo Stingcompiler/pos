@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Banknote, CalendarClock, ImagePlus, Landmark, Split, X } from 'lucide-react';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { centsToAmount, fromCents, parseAmountInput } from './money';
 import { creditStatus } from './payment';
 import { PROOF_ACCEPT } from './proofImage';
@@ -13,7 +13,7 @@ const MODES = [
   { id: 'credit', label: 'آجل', icon: CalendarClock },
 ];
 
-const money = (cents) => formatCurrency(fromCents(cents));
+const money = (cents) => formatCurrencyCompact(fromCents(cents));
 
 function AmountInput({ id, label, value, onChange, placeholder = '0.00' }) {
   const cents = parseAmountInput(value);

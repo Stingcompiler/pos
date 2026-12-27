@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrencyCompact } from '../../utils/currency';
 import { PAYMENT_METHOD_OPTIONS, PAYMENT_METHOD_STYLES, toCents } from './salesUtils';
 
 const FALLBACK_LABELS = Object.fromEntries(PAYMENT_METHOD_OPTIONS.map((option) => [option.value, option.label]));
@@ -15,7 +15,7 @@ export default function PaymentMethodBadge({ method, label, creditAmount }) {
         {label || FALLBACK_LABELS[method] || method}
       </span>
       {toCents(creditAmount) > 0 && (
-        <span className="text-[10px] font-semibold text-danger-400">آجل: {formatCurrency(creditAmount)}</span>
+        <span className="text-[10px] font-semibold text-danger-400">آجل: {formatCurrencyCompact(creditAmount)}</span>
       )}
     </span>
   );
