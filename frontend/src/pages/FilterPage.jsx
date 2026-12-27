@@ -85,7 +85,14 @@ export default function FilterPage() {
     }
   }, [buildParams]);
 
-  // الرابط يتبع الفلاتر (للمشاركة والرجوع)، والطلب بعد توقف الكتابة لا مع كل حرف.
+  // الطلب بعد توقف الكتابة لا مع كل حرف.
+  useEffect(() => {
+    const timer = setTimeout(fetchFirstPage, 300);
+    return () => clearTimeout(timer);
+  }, [fetchFirstPage]);
+
+  // الرابط يتبع الفلاتر (للمشاركة والرجوع). أثر مستقل: setSearchParams تتغير هويتها
+  // مع كل تغيير للرابط، ولو كانت مع الطلب لأُرسل كل بحث مرتين.
   useEffect(() => {
     const timer = setTimeout(() => {
       const next = {};
@@ -93,10 +100,9 @@ export default function FilterPage() {
       if (selectedCarModel) next.car_model_id = selectedCarModel;
       if (searchQuery.trim()) next.search = searchQuery.trim();
       setSearchParams(next, { replace: true });
-      fetchFirstPage();
     }, 300);
     return () => clearTimeout(timer);
-  }, [selectedCategory, selectedCarModel, searchQuery, fetchFirstPage, setSearchParams]);
+  }, [selectedCategory, selectedCarModel, searchQuery, setSearchParams]);
 
   const loadMore = async () => {
     if (!nextPage || loadingMore) return;

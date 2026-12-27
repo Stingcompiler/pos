@@ -86,7 +86,10 @@ describe('المتجر: القائمة', () => {
     expect(partsParams()).toEqual([{ page: 1, category_id: '2' }]);
     fireEvent.click(screen.getByRole('button', { name: 'مسح البحث والتصفية' }));
     await waitFor(() => expect(partsParams().at(-1)).toEqual({ page: 1 }));
-    expect(screen.getByTestId('url').textContent).toBe('/shop');
+    await waitFor(() => expect(screen.getByTestId('url').textContent).toBe('/shop'));
+    // تحديث الرابط لا يعيد الطلب: طلب واحد لكل تغيير (ننتظر أكثر من مهلة الكتابة 300ms).
+    await new Promise((resolve) => { setTimeout(resolve, 700); });
+    expect(partsParams()).toHaveLength(2);
   });
 
   it('تعذّر الأقسام لا يحجب القطع', async () => {
