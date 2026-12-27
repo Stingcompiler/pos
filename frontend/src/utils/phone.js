@@ -32,3 +32,18 @@ export function whatsAppLink(raw, text) {
   if (!number) return null;
   return `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
+
+/**
+ * رابط واتساب المحل من وسائل التواصل المضبوطة في الإعدادات، أو null إن لم يضبط
+ * رقماً صالحاً: لا رقم بديل، فالزبون كان سيراسل شخصاً لا علاقة له بالمحل.
+ */
+export function shopWhatsAppLink(contacts, text) {
+  for (const { platform_name: name, icon_name: icon, value } of contacts || []) {
+    const raw = String(value ?? '');
+    const url = raw.match(/(?:wa\.me\/|[?&]phone=)\+?(\d+)/i);
+    if (!url && !/whats\s?app|واتس/i.test(`${name ?? ''} ${icon ?? ''}`)) continue;
+    const link = whatsAppLink(url ? url[1] : raw, text);
+    if (link) return link;
+  }
+  return null;
+}

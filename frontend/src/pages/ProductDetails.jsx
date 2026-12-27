@@ -1,105 +1,95 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useCart } from '../context/useCart';
-import {
-  ArrowRight, MessageSquare, Wrench, Shield, CheckCircle,
-  AlertTriangle, Layers, MapPin, Hash, Loader2, ShoppingCart
-} from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, CheckCircle, Loader2, MessageSquare, ShoppingCart, Wrench } from 'lucide-react';
 import api from '../api/axios';
 import { mediaUrl } from '../api/media';
+import { useCart } from '../context/useCart';
+import { formatPriceCompact } from '../utils/currency';
+import { shopWhatsAppLink } from '../utils/phone';
+import { getPublicSettings } from '../utils/publicSettings';
+import StoreShell from '../components/shop/StoreShell';
+import { STORE_BADGE, STORE_CARD, STORE_PRIMARY, STORE_SECONDARY } from '../components/shop/storeStyles';
 
-// روابط الصور تُبنى مركزياً من مساعد الميديا الموحّد (بدون أي نطاق مكتوب).
-const getImageUrl = mediaUrl;
+const STEP = 'w-11 h-11 rounded-lg text-lg font-bold text-dal-dark hover:bg-gray-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed';
 
 export default function ProductDetails() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { cart, addToCart } = useCart();
 
-  // ──── States ────
   const [quantity, setQuantity] = useState(1);
   const [addedCount, setAddedCount] = useState(0);
   const [part, setPart] = useState(null);
   const [contacts, setContacts] = useState([]);
-  const [siteName, setSiteName] = useState('اسبير');
+  const [settings, setSettings] = useState({ site_name: 'اسبير', logo: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cartOpen, setCartOpen] = useState(false);
+  const siteName = settings.site_name;
 
   // useCallback يربط الجلب بمعرّف القطعة فقط بدل إعادة إنشاء الدالة كل تصيير.
-  const fetchProductDetails = useCallback(async () => {
+  const fetchPart = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      // 1. Fetch part detail
-      const partRes = await api.get(`public/parts/${id}/`);
-      setPart(partRes.data);
-
-      // 2. Fetch site settings for contact numbers
-      const settingsRes = await api.get('public/settings/');
-      if (settingsRes.data.settings) {
-        setSiteName(settingsRes.data.settings.site_name);
-      }
-      if (settingsRes.data.contact_methods) {
-        setContacts(settingsRes.data.contact_methods);
-      }
+      setPart((await api.get(`public/parts/${id}/`)).data);
     } catch (err) {
-      console.error(err);
-      setError('عذراً، لم نتمكن من العثور على قطعة الغيار المطلوبة أو حدث خطأ في الاتصال بالخادم.');
+      setError(err.response?.status === 404
+        ? 'هذه القطعة لم تعد معروضة في المتجر.'
+        : 'تعذّر تحميل القطعة. تحقق من الاتصال ثم أعد المحاولة.');
     } finally {
       setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
-    fetchProductDetails();
-  }, [fetchProductDetails]);
+    fetchPart();
+  }, [fetchPart]);
 
-  const formatCurrency = (val) => {
-    return new Intl.NumberFormat('ar-SA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + ' ج.س';
-  };
+  // تعذّر الإعدادات لا يحجب القطعة: ينقص الاسم والواتساب فقط.
+  useEffect(() => {
+    let active = true;
+    getPublicSettings().then((data) => {
+      if (!active) return;
+      if (data.settings) setSettings(data.settings);
+      setContacts(data.contact_methods || []);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (part) document.title = `${part.name} | ${siteName}`;
+  }, [part, siteName]);
+
+  const shell = (children) => (
+    <StoreShell siteName={siteName} logo={settings.logo} cartOpen={cartOpen} setCartOpen={setCartOpen}>{children}</StoreShell>
+  );
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-surface-950 text-surface-200">
-        <Loader2 className="w-10 h-10 text-primary-500 animate-spin mb-4" />
-        <p className="text-sm font-semibold text-surface-400">جاري تحميل تفاصيل قطعة الغيار...</p>
-      </div>
+    return shell(
+      <div className="py-32 flex justify-center">
+        <Loader2 className="w-8 h-8 text-primary-600 animate-spin" aria-label="جارٍ تحميل القطعة" />
+      </div>,
     );
   }
 
   if (error || !part) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-surface-950 text-surface-200 px-4">
-        <div className="glass-card p-8 max-w-md text-center space-y-4">
-          <AlertTriangle className="w-12 h-12 text-warning-400 mx-auto" />
-          <h2 className="text-lg font-bold text-white">خطأ في التحميل</h2>
-          <p className="text-xs text-surface-400 leading-relaxed">{error || 'حدث خطأ غير متوقع'}</p>
-          <button
-            onClick={() => navigate('/')}
-            className="w-full h-10 rounded-xl gradient-primary text-white font-semibold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
-          >
-            العودة للصفحة الرئيسية
-          </button>
+    return shell(
+      <div role="alert" className="max-w-md mx-auto px-4 py-24 flex flex-col items-center gap-4 text-center">
+        <AlertTriangle className="w-8 h-8 text-warn-600" aria-hidden="true" />
+        <p className="font-bold text-dal-dark">{error}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={fetchPart} className={STORE_SECONDARY}>إعادة المحاولة</button>
+          <Link to="/shop" className={STORE_PRIMARY}>تصفح القطع</Link>
         </div>
-      </div>
+      </div>,
     );
   }
 
-  // ──── Smart WhatsApp Number Extraction & Message Prefilling ────
-  const whatsappContact = contacts.find((contact) => {
-    const platform = (contact.platform_name || '').toLowerCase();
-    const icon = (contact.icon_name || '').toLowerCase();
-    const value = contact.value || '';
-    return platform.includes('whatsapp') || icon.includes('whatsapp') || value.includes('wa.me');
-  });
-  // Extracted plain digits. Fallback to common country code if not defined
-  const rawNumber = whatsappContact ? whatsappContact.value.replace(/[^0-9]/g, '') : '249912345678';
-  const partUrl = window.location.href;
-  const messageText = `مرحباً ${siteName}، أود الاستفسار عن قطعة الغيار المعروضة في موقعكم:
+  const price = formatPriceCompact(part.selling_price);
+  const whatsappUrl = shopWhatsAppLink(contacts, `مرحباً ${siteName}، أود الاستفسار عن قطعة الغيار المعروضة في موقعكم:
 الاسم: ${part.name}
-السعر: ${formatCurrency(part.selling_price)}
-الرابط: ${partUrl}`;
-  const whatsappUrl = `https://wa.me/${rawNumber}?text=${encodeURIComponent(messageText)}`;
+السعر: ${price}
+الرابط: ${window.location.href}`);
 
   // ──── السلة: الكمية المسموحة = المخزون ناقص ما في السلة أصلاً ────
   const inStock = part.stock_quantity > 0;
@@ -116,241 +106,124 @@ export default function ProductDetails() {
     <div className="space-y-3">
       {inStock ? (
         <div className="flex items-center gap-3">
-          <div role="group" aria-label="الكمية" className="flex items-center gap-1 border border-white/10 rounded-xl p-1">
-            <button type="button" aria-label="تقليل الكمية" disabled={chosen <= 1}
-              onClick={() => setQuantity(chosen - 1)}
-              className="w-9 h-9 rounded-lg hover:bg-white/10 disabled:opacity-40 text-white cursor-pointer">−</button>
-            <span aria-live="polite" className="w-8 text-center font-bold text-white nums">{chosen}</span>
-            <button type="button" aria-label="زيادة الكمية" disabled={chosen >= available}
-              onClick={() => setQuantity(chosen + 1)}
-              className="w-9 h-9 rounded-lg hover:bg-white/10 disabled:opacity-40 text-white cursor-pointer">+</button>
+          <div role="group" aria-label="الكمية" className="flex items-center border border-gray-300 rounded-xl">
+            <button type="button" aria-label="تقليل الكمية" disabled={chosen <= 1} onClick={() => setQuantity(chosen - 1)} className={STEP}>−</button>
+            <span aria-live="polite" className="w-8 text-center font-bold text-dal-dark nums">{chosen}</span>
+            <button type="button" aria-label="زيادة الكمية" disabled={chosen >= available} onClick={() => setQuantity(chosen + 1)} className={STEP}>+</button>
           </div>
-          <button type="button" onClick={handleAdd} disabled={available <= 0}
-            className="flex-1 h-11 rounded-xl bg-primary-600 hover:bg-primary-500 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <button type="button" onClick={handleAdd} disabled={available <= 0} className={`${STORE_PRIMARY} flex-1`}>
             <ShoppingCart className="w-4 h-4" aria-hidden="true" />
             أضف إلى السلة
           </button>
         </div>
       ) : (
-        <p className="text-xs text-danger-400 font-semibold">غير متوفرة حالياً؛ تواصل معنا لمعرفة موعد التوفر.</p>
+        <p className="text-sm text-danger-600 font-semibold">غير متوفرة حالياً؛ تواصل معنا لمعرفة موعد التوفر.</p>
       )}
       {inStock && available <= 0 && (
-        <p className="text-xs text-warning-400">أضفتَ كل الكمية المتوفرة ({inCart}) إلى السلة.</p>
+        <p className="text-sm text-warn-600">أضفتَ كل الكمية المتوفرة ({inCart}) إلى السلة.</p>
       )}
       {inCart > 0 && (
-        <div role="status" className="flex items-center justify-between gap-3 text-xs text-success-400">
+        <div role="status" className="flex items-center justify-between gap-3 text-sm text-ok-600">
           <span>{addedCount > 0 ? `أُضيفت ${addedCount} إلى السلة. ` : ''}في السلة: {inCart}</span>
-          <button type="button" onClick={() => navigate('/shop?cart=1')} className="font-bold text-primary-400 underline cursor-pointer">
+          <button type="button" onClick={() => setCartOpen(true)} className="min-h-11 font-bold text-primary-700 underline cursor-pointer">
             عرض السلة وإتمام الطلب
           </button>
         </div>
       )}
+      {whatsappUrl && (
+        <a href={whatsappUrl} target="_blank" rel="noreferrer" className={`${STORE_SECONDARY} w-full`}>
+          <MessageSquare className="w-4 h-4" aria-hidden="true" />
+          اطلب عبر الواتساب
+        </a>
+      )}
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-surface-950 text-surface-200 select-none pb-56 lg:pb-12 relative overflow-hidden font-sans" dir="rtl">
-      {/* Background radial overlays */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute top-0 right-1/4 w-96 h-96 rounded-full bg-primary-600/5 blur-[120px]" />
-        <div className="absolute bottom-10 left-10 w-96 h-96 rounded-full bg-accent-500/4 blur-[140px]" />
-      </div>
+  const facts = [
+    ['رقم القطعة', part.part_number, true],
+    ['الماركة / المصنّع', part.brand],
+    ['درجة الجودة', part.quality_grade_display],
+    ['القسم', part.category?.name],
+  ].filter(([, value]) => value);
+  const cars = part.compatible_cars || [];
 
-      {/* ──── Header bar ──── */}
-      <header className="sticky top-0 z-40 bg-surface-950/80 backdrop-blur-md border-b border-white/5 py-4 w-full">
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 flex items-center justify-between">
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold hover:bg-white/10 transition-all cursor-pointer"
-          >
-            <ArrowRight className="w-4 h-4" />
-            العودة للمعرض
-          </button>
-          <span className="font-bold text-white text-sm tracking-tight">{siteName}</span>
-        </div>
-      </header>
-
-      {/* ──── Main Content Layout ──── */}
-      <main className="max-w-7xl mx-auto px-4 lg:px-8 py-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Columns 1 & 2: Large image + Info + Specs + Compatibility */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Part Image container */}
-            <div className="glass-card overflow-hidden bg-gradient-to-br from-surface-900 to-surface-950 border border-white/5 h-[320px] md:h-[420px] w-full flex items-center justify-center relative">
-              {part.image ? (
-                <img src={getImageUrl(part.image)} alt={part.name} className="w-full h-full object-contain p-4" />
-              ) : (
-                <div className="flex flex-col items-center gap-3">
-                  <Wrench className="w-16 h-16 text-surface-800 opacity-30 animate-pulse" />
-                  <span className="text-xs text-surface-400 italic">لا تتوفر صورة لهذه القطعة حالياً</span>
-                </div>
-              )}
-              {part.is_featured && (
-                <span className="absolute top-4 right-4 px-3 py-1 rounded-xl bg-accent-500/20 text-accent-400 text-xs font-bold border border-accent-500/30">
-                  منتج مميز
-                </span>
-              )}
-            </div>
-
-            {/* General Info block */}
-            <div className="glass-card p-6 md:p-8 space-y-4">
-              <div>
-                <h1 className="text-xl md:text-2xl font-black text-white">{part.name}</h1>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <span className="text-2xl font-black text-accent-400">{formatCurrency(part.selling_price)}</span>
-                {part.stock_quantity > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-success-500/10 border border-success-500/20 text-success-400 text-xs font-semibold">
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    متوفر في المخزن
-                  </span>
+  return shell(
+    <>
+      <main className="max-w-7xl mx-auto px-4 lg:px-8 py-4 md:py-8">
+        <Link to="/shop" className="inline-flex items-center gap-1.5 h-11 text-sm font-semibold text-primary-700 hover:underline">
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          كل القطع
+        </Link>
+        <div className="mt-2 grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
+          <div className="lg:col-span-2 space-y-4 lg:space-y-6">
+            <div className={`${STORE_CARD} overflow-hidden`}>
+              <div className={`${part.image ? 'h-64 md:h-96' : 'h-28 md:h-48'} bg-gray-100 flex flex-col items-center justify-center gap-2`}>
+                {part.image ? (
+                  <img src={mediaUrl(part.image)} alt={part.name} className="w-full h-full object-contain p-4" />
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-danger-500/10 border border-danger-500/20 text-danger-400 text-xs font-semibold animate-pulse">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    غير متوفر حالياً
-                  </span>
+                  <>
+                    <Wrench className="w-8 h-8 text-slate-600" aria-hidden="true" />
+                    <span className="text-sm text-slate-600">لا تتوفر صورة لهذه القطعة</span>
+                  </>
                 )}
               </div>
-
-              <dl className="grid grid-cols-2 gap-3 text-xs">
-                {part.part_number && (
-                  <div><dt className="text-surface-400">رقم القطعة</dt><dd dir="ltr" className="font-mono text-white text-right">{part.part_number}</dd></div>
-                )}
-                {part.brand && (
-                  <div><dt className="text-surface-400">الماركة / المصنّع</dt><dd className="text-white">{part.brand}</dd></div>
-                )}
-                {part.quality_grade_display && (
-                  <div><dt className="text-surface-400">درجة الجودة</dt><dd className="text-white">{part.quality_grade_display}</dd></div>
-                )}
-              </dl>
-
-              {part.description ? (
-                <div className="pt-2">
-                  <h3 className="text-sm font-bold text-white mb-2">الوصف والمواصفات:</h3>
-                  <p className="text-xs md:text-sm text-surface-400 leading-relaxed whitespace-pre-line bg-surface-950/30 p-4 rounded-xl border border-white/3">
-                    {part.description}
+              <div className="p-4 md:p-6 space-y-4">
+                <div className="space-y-2">
+                  {part.is_featured && <span className={STORE_BADGE}>منتج مميز</span>}
+                  <h1 className="text-xl md:text-2xl font-bold text-dal-dark">{part.name}</h1>
+                  <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="text-2xl font-bold text-dal-dark nums">{price}</span>
+                    <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${inStock ? 'text-ok-600' : 'text-danger-600'}`}>
+                      {inStock ? <CheckCircle className="w-4 h-4" aria-hidden="true" /> : <AlertTriangle className="w-4 h-4" aria-hidden="true" />}
+                      {inStock ? 'متوفر في المخزن' : 'غير متوفر حالياً'}
+                    </span>
                   </p>
                 </div>
-              ) : (
-                <p className="text-xs text-surface-400 italic">لا توجد تفاصيل إضافية مسجلة لهذه القطعة.</p>
-              )}
-            </div>
-
-            {/* Specifications Box */}
-            <div className="glass-card p-6 space-y-4">
-              <h3 className="text-sm font-bold text-white border-b border-white/5 pb-3 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-primary-400" />
-                المواصفات الفنية
-              </h3>
-
-              <div className="grid grid-cols-1 gap-4 text-xs">
-                {part.category && (
-                  <div className="col-span-full flex items-center gap-4 p-4 rounded-xl bg-surface-950/30 border border-white/3">
-                    {part.category.image ? (
-                      <img src={getImageUrl(part.category.image)} alt={part.category.name} className="w-12 h-12 rounded-lg object-cover border border-white/5" />
-                    ) : (
-                      <div className="w-12 h-12 rounded-lg bg-surface-900 flex items-center justify-center border border-white/5">
-                        <Layers className="w-6 h-6 text-surface-400" />
-                      </div>
-                    )}
-                    <div>
-                      <span className="text-[10px] text-surface-400 block">فئة قطعة الغيار</span>
-                      <span className="text-white font-bold text-sm block mt-0.5">{part.category.name}</span>
-                      {part.category.description && (
-                        <p className="text-[10px] text-surface-450 leading-relaxed mt-1">{part.category.description}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Compatibility Section ("السيارات المتوافقة") */}
-            <div className="glass-card p-6 space-y-4">
-              <h3 className="text-sm font-bold text-white border-b border-white/5 pb-3">سيارات متوافقة مع القطعة</h3>
-
-              {part.compatible_cars && part.compatible_cars.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {part.compatible_cars.map((car) => (
-                    <div key={car.id} className="flex items-center gap-3 p-3 rounded-xl bg-surface-950/30 border border-white/3 hover:border-warning-500/10 transition-all">
-                      {car.image ? (
-                        <img src={getImageUrl(car.image)} alt={car.brand} className="w-12 h-12 rounded-lg object-cover border border-white/5 flex-shrink-0" />
-                      ) : (
-                        <div className="w-12 h-12 rounded-lg bg-surface-900 border border-white/5 flex items-center justify-center flex-shrink-0">
-                          <Wrench className="w-5 h-5 text-surface-700" />
-                        </div>
-                      )}
-                      <div className="overflow-hidden">
-                        <span className="font-extrabold text-white text-xs block truncate">{car.brand} {car.model_name}</span>
-                        <span className="text-[10px] text-surface-450 font-mono block mt-0.5">سنوات الموديل: {car.year_start} - {car.year_end || 'الآن'}</span>
-                      </div>
+                <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  {facts.map(([label, value, code]) => (
+                    <div key={label}>
+                      <dt className="text-slate-600">{label}</dt>
+                      <dd className={`font-semibold text-dal-dark ${code ? 'font-mono text-right' : ''}`} dir={code ? 'ltr' : undefined}>{value}</dd>
                     </div>
                   ))}
-                </div>
-              ) : (
-                <p className="text-xs text-surface-400 italic">لا توجد سيارات متوافقة مسجلة لهذه القطعة حالياً.</p>
-              )}
-            </div>
-          </div>
-
-          {/* Column 3: Sticky details sidebar (desktop) */}
-          <div className="hidden lg:block lg:col-span-1">
-            <div className="glass-card p-6 sticky top-24 space-y-6">
-              <div className="space-y-2">
-                <span className="text-xs text-surface-400 block">السعر</span>
-                <span className="text-3xl font-black text-accent-400 block">{formatCurrency(part.selling_price)}</span>
-              </div>
-
-              <div className="space-y-4 pt-4 border-t border-white/5 text-xs text-surface-400">
-                {part.quality_grade_display && (
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-primary-400 flex-shrink-0" aria-hidden="true" />
-                    <span>درجة الجودة: {part.quality_grade_display}</span>
+                </dl>
+                {part.description && (
+                  <div>
+                    <h2 className="font-bold text-dal-dark mb-1">الوصف</h2>
+                    <p className="text-sm md:text-base text-slate-700 leading-relaxed whitespace-pre-line">{part.description}</p>
                   </div>
                 )}
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-primary-400 flex-shrink-0" />
-                  <span>دعم فني واستشارة ملائمة قبل الشراء</span>
-                </div>
               </div>
-
-              {buyBox}
-
-              {/* واتساب: خيار آخر للطلب */}
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full flex items-center justify-center gap-2 h-12 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition-all shadow-lg shadow-emerald-600/25 cursor-pointer text-sm"
-              >
-                <MessageSquare className="w-5 h-5" />
-                اطلب عبر الواتساب
-              </a>
             </div>
+
+            <section className={`${STORE_CARD} p-4 md:p-6`} aria-labelledby="fits-title">
+              <h2 id="fits-title" className="font-bold text-dal-dark mb-3">السيارات التي تناسبها</h2>
+              {cars.length > 0 ? (
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-gray-200 sm:divide-y-0">
+                  {cars.map((car) => (
+                    <li key={car.id} className="py-2 flex items-baseline justify-between gap-3 text-sm">
+                      <span className="font-semibold text-dal-dark">{car.brand} {car.model_name}</span>
+                      <span className="text-slate-600 nums">{car.year_start} - {car.year_end || 'الآن'}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-600">لم تُسجَّل سيارات لهذه القطعة؛ تأكد من ملاءمتها قبل الطلب.</p>
+              )}
+            </section>
           </div>
+
+          <aside className={`hidden lg:block ${STORE_CARD} p-6 sticky top-24 space-y-4`} aria-label="الشراء">
+            <p className="text-2xl font-bold text-dal-dark nums">{price}</p>
+            {buyBox}
+          </aside>
         </div>
       </main>
 
-      {/* ──── Fixed-Bottom CTA Panel for Mobile screens ──── */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-950/95 backdrop-blur-md border-t border-white/5 px-4 py-3 space-y-3 animate-slide-up">
+      {/* sticky لا fixed: يبقى في أسفل الشاشة دون أن يغطي آخر المحتوى أو التذييل. */}
+      <div className="lg:hidden sticky bottom-0 z-30 bg-white border-t border-gray-200 px-4 py-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
         {buyBox}
-        <div className="flex items-center justify-between gap-4">
-        <div className="flex-shrink-0">
-          <span className="text-[10px] text-surface-400 block">السعر</span>
-          <span className="text-base font-black text-accent-400">{formatCurrency(part.selling_price)}</span>
-        </div>
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition-all text-xs cursor-pointer shadow-md"
-        >
-          <MessageSquare className="w-4 h-4" />
-          اطلب بالواتساب
-        </a>
-        </div>
       </div>
-    </div>
+    </>,
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toWhatsAppNumber, whatsAppLink } from './phone';
+import { toWhatsAppNumber, whatsAppLink, shopWhatsAppLink } from './phone';
 
 describe('toWhatsAppNumber', () => {
   it('الصيغ السودانية المتكافئة تعطي رقماً دولياً واحداً', () => {
@@ -26,5 +26,14 @@ describe('whatsAppLink', () => {
     expect(whatsAppLink('0999000222')).toBe('https://wa.me/249999000222');
     expect(whatsAppLink('0999000222', 'مرحباً')).toBe(`https://wa.me/249999000222?text=${encodeURIComponent('مرحباً')}`);
     expect(whatsAppLink('xyz')).toBeNull();
+  });
+});
+
+describe('shopWhatsAppLink', () => {
+  it('يقرأ الرقم من الرابط أو من وسيلة اسمها واتساب، وإلا null', () => {
+    expect(shopWhatsAppLink([{ platform_name: 'واتساب', value: '0912345678' }])).toBe('https://wa.me/249912345678');
+    expect(shopWhatsAppLink([{ platform_name: 'راسلنا', value: 'https://wa.me/249912345678?text=hi1' }])).toBe('https://wa.me/249912345678');
+    expect(shopWhatsAppLink([{ platform_name: 'هاتف', value: '0912345678' }])).toBeNull();
+    expect(shopWhatsAppLink([])).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { Bell, ShoppingCart, Mail, Check, Inbox } from 'lucide-react';
 import { DATE_LOCALE } from '../utils/dates';
+import { useAuth } from '../context/useAuth';
 
 // ─── نداءات الـ API في نطاق الوحدة ───
 // تُعيد البيانات فقط بلا setState، حتى تبقى كتابة الحالة في مكوّن React وحده.
@@ -18,7 +19,13 @@ async function requestRecentNotifications() {
   return list.slice(0, 10);
 }
 
+/** الإشعارات للمدير والمشرف فقط (الخادم يرفض غيرهما)، فلا جرس ولا طلبات للكاشير. */
 export default function NotificationBadge() {
+  const { user } = useAuth();
+  return user?.role === 'manager' || user?.role === 'supervisor' ? <NotificationBell /> : null;
+}
+
+function NotificationBell() {
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);

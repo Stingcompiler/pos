@@ -25,7 +25,6 @@ function renderPage() {
       <CartProvider>
         <Routes>
           <Route path="/product/:id" element={<ProductDetails />} />
-          <Route path="/shop" element={<p>المتجر</p>} />
         </Routes>
       </CartProvider>
     </MemoryRouter>,
@@ -53,6 +52,6 @@ describe('صفحة المنتج: السلة', () => {
     expect(JSON.parse(localStorage.getItem('car_pos_cart'))[0].quantity).toBe(3);
     expect(screen.getAllByText(/أضفتَ كل الكمية المتوفرة/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole('button', { name: 'عرض السلة وإتمام الطلب' })[0]);
-    expect(await screen.findByText('المتجر')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'سلة التسوق (3)' })).toHaveTextContent('طرمبة بنزين أكسنت');
   });
 });
