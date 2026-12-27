@@ -13,6 +13,7 @@ import {
   SectionCard,
 } from './SettingsUi';
 import { DATE_LOCALE } from '../../utils/dates';
+import Form, { FieldError } from '../Form';
 
 const HISTORY_SIZE = 10;
 
@@ -169,7 +170,7 @@ export default function ExchangeRatesSection({ onRateRecorded }) {
             })}
           </div>
 
-          <form onSubmit={submit} className="space-y-3 border-t border-white/5 pt-5">
+          <Form onSubmit={submit} className="space-y-3 border-t border-white/5 pt-5">
             <h3 className="text-sm font-bold text-white">تسجيل سعر جديد</h3>
             <Notice type="success">{message}</Notice>
             <Notice>{formError}</Notice>
@@ -212,6 +213,7 @@ export default function ExchangeRatesSection({ onRateRecorded }) {
                 <span>تسجيل السعر</span>
               </button>
             </div>
+            <FieldError field="rate-value" />
             <p id="rate-value-hint" className={HINT_CLASS}>
               أدخل سعر السوق الذي تشتري به العملة فعلاً.
               {changePercent !== null && Math.abs(changePercent) >= 0.01 && (
@@ -220,7 +222,7 @@ export default function ExchangeRatesSection({ onRateRecorded }) {
                 </span>
               )}
             </p>
-          </form>
+          </Form>
 
           {currency && (
             <div className="border-t border-white/5 pt-5 space-y-3">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Lock, Plus, Receipt, Trash2 } from 'lucide-react';
 import api from '../../api/axios';
+import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage, fetchAllPages } from '../../utils/api';
 import { formatCurrency } from '../../utils/currency';
 import { EXPENSE_CATEGORIES, parseMoneyInput, toCents } from './cashMath';
@@ -85,10 +86,12 @@ export default function ExpensesPanel({
   };
 
   const handleDelete = async (expense) => {
-    const ok = window.confirm(
-      `حذف مصروف «${expense.category}» بمبلغ ${formatCurrency(expense.amount)}؟ لا يمكن التراجع.`,
-    );
-    if (!ok) return;
+    const confirmed = await confirmAction({
+      title: `حذف مصروف «${expense.category}»؟`,
+      message: `المبلغ ${formatCurrency(expense.amount)}. لا يمكن التراجع عن الحذف.`,
+      confirmLabel: 'حذف المصروف',
+    });
+    if (!confirmed) return;
     setDeletingId(expense.id);
     setListError('');
     try {

@@ -17,7 +17,7 @@
 
 ## المكدّس والمكوّنات المشتركة
 React 19 / Vite 8 / Tailwind 4 / lucide.
-المشترك: ModalShell, Pagination, PaymentMethodBadge, BrandMark, ScrollTable, FileInput, cash/StatCard, PageStates, `.glass-card` (سطح صلب، ليس زجاجياً).
+المشترك: Form + FieldError (رسائل عربية تحت الحقول), confirmAction (بديل window.confirm), ModalShell (`light` للمتجر), Pagination, PaymentMethodBadge, BrandMark, ScrollTable, FileInput, cash/StatCard, PageStates, `.glass-card` (سطح صلب، ليس زجاجياً).
 
 ## كلمات الهوية
 هادئ، دقيق، موثوق، سريع القراءة.

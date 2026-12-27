@@ -25,7 +25,7 @@ export default function LabelsDialog({ parts, onClose, onPrint }) {
 
   return (
     <PartsModal title="طباعة ملصقات" onClose={onClose} maxWidth="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <p className="text-xs text-surface-400">
           القطع المحددة: <span className="font-bold text-white">{parts.length}</span>
           {validCopies && (

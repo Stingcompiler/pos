@@ -4,6 +4,7 @@ import { useAuth } from '../context/useAuth';
 import { Eye, EyeOff, Loader2, AlertCircle, PlayCircle } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
 import api from '../api/axios';
+import Form, { FieldError } from '../components/Form';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -81,7 +82,7 @@ export default function Login() {
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <Form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="login-username" className="block text-sm font-medium text-surface-300 mb-2">
                 اسم المستخدم
@@ -98,6 +99,7 @@ export default function Login() {
                 autoFocus
                 dir="ltr"
               />
+              <FieldError field="login-username" />
             </div>
 
             <div>
@@ -125,6 +127,7 @@ export default function Login() {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
+              <FieldError field="login-password" />
             </div>
 
             <button
@@ -144,7 +147,7 @@ export default function Login() {
                 'تسجيل الدخول'
               )}
             </button>
-          </form>
+          </Form>
 
           {demoAccounts.length > 0 && (
             <div className="mt-6 pt-6 border-t border-white/5 space-y-3">

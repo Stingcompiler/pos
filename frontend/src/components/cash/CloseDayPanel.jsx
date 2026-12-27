@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Loader2, Lock, LockOpen } from 'lucide-react';
 import api from '../../api/axios';
+import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage } from '../../utils/api';
 import { formatCurrency } from '../../utils/currency';
 import {
@@ -49,12 +50,15 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
     const verdict = tone === 'balanced'
       ? 'الصندوق مطابق.'
       : `${DIFFERENCE_LABELS[tone]} بمقدار ${formatCurrency(Math.abs(difference))}.`;
-    const ok = window.confirm(
-      `إقفال يومية ${formatDay(date)}؟\nالنقد المعدود ${formatCurrency(counted)} — ${verdict}\n`
-      + 'بعد الإقفال لا تُضاف مصروفات لهذا اليوم'
-      + (isManager ? '.' : '، وإعادة فتحه من صلاحية المدير وحده.'),
-    );
-    if (!ok) return;
+    const confirmed = await confirmAction({
+      title: `إقفال يومية ${formatDay(date)}؟`,
+      message: `النقد المعدود ${formatCurrency(counted)} — ${verdict}\n`
+        + 'بعد الإقفال لا تُضاف مصروفات لهذا اليوم'
+        + (isManager ? '.' : '، وإعادة فتحه من صلاحية المدير وحده.'),
+      confirmLabel: 'إقفال اليوم',
+      danger: false,
+    });
+    if (!confirmed) return;
 
     setBusy(true);
     try {
@@ -73,11 +77,13 @@ export default function CloseDayPanel({ date, summary, pending, openingInvalid, 
   };
 
   const handleReopen = async () => {
-    const ok = window.confirm(
-      `إعادة فتح يومية ${formatDay(date)}؟ سيُحذف سجل الإقفال (المعدود ${formatCurrency(close.counted_cash)})، `
-      + 'ويمكن بعدها تعديل المصروفات وإقفال اليوم من جديد.',
-    );
-    if (!ok) return;
+    const confirmed = await confirmAction({
+      title: `إعادة فتح يومية ${formatDay(date)}؟`,
+      message: `سيُحذف سجل الإقفال (المعدود ${formatCurrency(close.counted_cash)})، `
+        + 'ويمكن بعدها تعديل المصروفات وإقفال اليوم من جديد.',
+      confirmLabel: 'إعادة فتح اليوم',
+    });
+    if (!confirmed) return;
     setBusy(true);
     setError('');
     try {

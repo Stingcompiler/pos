@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, CheckCheck, Info, ListChecks, Loader2, RefreshCw } from 'lucide-react';
 import api from '../../api/axios';
+import confirmAction from '../../utils/confirmAction';
 import { apiErrorMessage } from '../../utils/api';
 import { formatCurrency } from '../../utils/currency';
 import { formatRate, priceChange } from './pricingHelpers';
@@ -64,11 +65,12 @@ export default function RepricingReview({ refreshKey = 0 }) {
 
   const apply = async () => {
     if (!changes.length) return;
-    const confirmed = window.confirm(
-      `سيُحدَّث سعر بيع ${changes.length} قطعة كما في الجدول`
-      + (noDecrease ? ' (دون خفض أي سعر)' : '')
-      + '. يظهر السعر الجديد فوراً في نقطة البيع والمتجر. متابعة؟',
-    );
+    const confirmed = await confirmAction({
+      title: `تحديث سعر بيع ${changes.length} قطعة؟`,
+      message: `ستُطبَّق الأسعار كما في الجدول${noDecrease ? '، دون خفض أي سعر' : ''}. تظهر فوراً في نقطة البيع والمتجر.`,
+      confirmLabel: 'تطبيق الأسعار',
+      danger: false,
+    });
     if (!confirmed) return;
     setApplying(true);
     setError('');
@@ -155,7 +157,7 @@ export default function RepricingReview({ refreshKey = 0 }) {
           </div>
         )
       ) : (
-        <div className={`overflow-auto max-h-[480px] rounded-xl border border-white/5 ${loading ? 'opacity-60' : ''}`}>
+        <div className={`relative overflow-auto max-h-[480px] rounded-xl border border-white/5 ${loading ? 'opacity-60' : ''}`}>
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-surface-900 z-10">
               <tr className="border-b border-white/5 text-surface-400">

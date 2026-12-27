@@ -12,6 +12,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SectionCard,
 } from './SettingsUi';
+import Form, { FieldError } from '../Form';
 
 // سعر محسوب نموذجي لشرح أثر التقريب بمثال حيّ.
 const ROUNDING_EXAMPLE = 12340.4;
@@ -70,7 +71,7 @@ export default function PricingSection({ settings, onSaved }) {
       title="التسعير والخصومات"
       description="كيف يُحسب سعر البيع من تكلفة الشراء، والخصومات التلقائية لعملاء الورش والجملة."
     >
-      <form onSubmit={save} className="space-y-6 max-w-2xl">
+      <Form onSubmit={save} className="space-y-6 max-w-2xl">
         <Notice type="success">{message}</Notice>
         <Notice>{error}</Notice>
 
@@ -90,6 +91,7 @@ export default function PricingSection({ settings, onSaved }) {
               aria-describedby="pricing-markup-hint"
               className={`${INPUT_CLASS} text-left font-mono`}
             />
+            <FieldError field="pricing-markup" />
             <p id="pricing-markup-hint" className={HINT_CLASS}>
               يُضاف إلى تكلفة القطعة عند حساب سعر البيع من سعر الصرف. يُستخدم فقط إن لم يكن للقطعة أو لفئتها هامش خاص.
             </p>
@@ -137,6 +139,7 @@ export default function PricingSection({ settings, onSaved }) {
                 onChange={update('workshop_discount_percent')}
                 className={`${INPUT_CLASS} text-left font-mono`}
               />
+              <FieldError field="pricing-workshop" />
             </div>
             <div>
               <label htmlFor="pricing-wholesale" className={LABEL_CLASS}>خصم تجار الجملة %</label>
@@ -152,6 +155,7 @@ export default function PricingSection({ settings, onSaved }) {
                 onChange={update('wholesale_discount_percent')}
                 className={`${INPUT_CLASS} text-left font-mono`}
               />
+              <FieldError field="pricing-wholesale" />
             </div>
           </div>
         </div>
@@ -173,7 +177,7 @@ export default function PricingSection({ settings, onSaved }) {
             <span>حفظ إعدادات التسعير</span>
           </button>
         </div>
-      </form>
+      </Form>
     </SectionCard>
   );
 }

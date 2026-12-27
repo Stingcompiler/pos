@@ -20,8 +20,10 @@ import {
 } from 'lucide-react';
 import { DATE_LOCALE } from '../utils/dates';
 import { parseMoneyInput, toCents } from '../components/cash/cashMath';
+import ModalShell from '../components/sales/ModalShell';
 import PaySupplierModal from '../components/suppliers/PaySupplierModal';
 import SupplierAccount from '../components/suppliers/SupplierAccount';
+import Form, { FieldError } from '../components/Form';
 
 const PRIVILEGED_ROLES = ['manager', 'supervisor'];
 
@@ -749,512 +751,466 @@ export default function SingleSupplier() {
 
       {/* Edit Supplier Profile Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-supplier-title"
-            className="glass-card w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-          >
-            <div className="flex items-center justify-between p-5 border-b border-white/5 bg-white/2">
-              <h2 id="edit-supplier-title" className="text-lg font-bold text-white flex items-center gap-2">
-                <Edit2 className="w-5 h-5 text-primary-400" aria-hidden="true" />
-                <span>تعديل بيانات الملف الفني</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowEditModal(false)}
-                aria-label="إغلاق"
-                className="text-surface-400 hover:text-white transition"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleUpdateSupplier} className="p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label htmlFor="supplier-company" className="text-xs text-surface-300 font-bold block">
-                    اسم الشركة / المورد <span className="text-primary-400">*</span>
-                  </label>
-                  <input
-                    id="supplier-company"
-                    type="text"
-                    required
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="supplier-contact" className="text-xs text-surface-300 font-bold block">
-                    الشخص المسؤول
-                  </label>
-                  <input
-                    id="supplier-contact"
-                    type="text"
-                    value={contactPerson}
-                    onChange={(e) => setContactPerson(e.target.value)}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="supplier-phone" className="text-xs text-surface-300 font-bold block">
-                    رقم الهاتف <span className="text-primary-400">*</span>
-                  </label>
-                  <input
-                    id="supplier-phone"
-                    type="text"
-                    required
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className={`${INPUT_CLASS} text-left font-mono`}
-                    dir="ltr"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="supplier-email" className="text-xs text-surface-300 font-bold block">
-                    البريد الإلكتروني
-                  </label>
-                  <input
-                    id="supplier-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={`${INPUT_CLASS} text-left font-mono`}
-                    dir="ltr"
-                  />
-                </div>
+        <ModalShell title="تعديل بيانات المورد" icon={Edit2} onClose={() => setShowEditModal(false)} busy={updatingProfile}>
+          <Form onSubmit={handleUpdateSupplier} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="supplier-company" className="text-xs text-surface-300 font-bold block">
+                  اسم الشركة / المورد <span className="text-primary-400">*</span>
+                </label>
+                <input
+                  id="supplier-company"
+                  type="text"
+                  required
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+                <FieldError field="supplier-company" />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="supplier-address" className="text-xs text-surface-300 font-bold block">
-                  عنوان المستودع / المقر
+                <label htmlFor="supplier-contact" className="text-xs text-surface-300 font-bold block">
+                  الشخص المسؤول
                 </label>
-                <textarea
-                  id="supplier-address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  rows={2}
+                <input
+                  id="supplier-contact"
+                  type="text"
+                  value={contactPerson}
+                  onChange={(e) => setContactPerson(e.target.value)}
                   className={INPUT_CLASS}
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="supplier-opening" className="text-xs text-surface-300 font-bold block">
-                  رصيد افتتاحي مستحق له
+                <label htmlFor="supplier-phone" className="text-xs text-surface-300 font-bold block">
+                  رقم الهاتف <span className="text-primary-400">*</span>
                 </label>
                 <input
-                  id="supplier-opening"
+                  id="supplier-phone"
                   type="text"
-                  inputMode="decimal"
-                  value={openingBalance}
-                  onChange={(e) => setOpeningBalance(e.target.value)}
-                  className={`${INPUT_CLASS} text-left`}
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  className={`${INPUT_CLASS} text-left font-mono`}
                   dir="ltr"
                 />
-                <p className="text-xs text-surface-400">دين سابق على استخدام النظام. التوريد الآجل يُضاف وحده، فلا تُدخله هنا.</p>
+                <FieldError field="supplier-phone" />
               </div>
-
-              <div className="flex items-center gap-2.5 py-1">
-                <input
-                  type="checkbox"
-                  id="isActive"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 rounded bg-surface-950 text-primary-500 focus:ring-0 border-white/10"
-                />
-                <label htmlFor="isActive" className="text-xs text-surface-300 cursor-pointer">
-                  مورد نشط ويتم التعامل معه حالياً
-                </label>
-              </div>
-
-              <ErrorBox>{profileError}</ErrorBox>
-
-              <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={() => setShowEditModal(false)}
-                  className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={updatingProfile}
-                  className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:bg-primary-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
-                >
-                  {updatingProfile ? (
-                    <>
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>جاري حفظ التعديلات...</span>
-                    </>
-                  ) : (
-                    <span>تأكيد التعديل</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Add New Restock Deal Modal */}
-      {showRestockModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="restock-title"
-            className="glass-card w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
-          >
-            <div className="flex items-center justify-between p-5 border-b border-white/5 bg-white/2">
-              <h2 id="restock-title" className="text-lg font-bold text-white flex items-center gap-2">
-                <Plus className="w-5 h-5 text-primary-400" aria-hidden="true" />
-                <span>تسجيل توريدة جديدة / شراء مخزون</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowRestockModal(false)}
-                aria-label="إغلاق"
-                className="text-surface-400 hover:text-white transition"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateRestockDeal} className="p-5 space-y-4">
-              <div className="space-y-1">
-                <label htmlFor="restock-part" className="text-xs text-surface-300 font-bold block">
-                  اختر قطعة الغيار المستلمة <span className="text-primary-400">*</span>
-                </label>
-                {partsError ? (
-                  <div className="space-y-2">
-                    <ErrorBox>{partsError}</ErrorBox>
-                    <button type="button" onClick={loadParts} className="text-xs text-primary-400 font-bold">
-                      إعادة المحاولة
-                    </button>
-                  </div>
-                ) : partsLoading ? (
-                  <div className="flex items-center gap-2 text-xs text-surface-400 py-2">
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>جاري تحميل كتالوج قطع الغيار...</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-surface-400 absolute right-3 top-2.5" aria-hidden="true" />
-                      <input
-                        type="search"
-                        value={partSearch}
-                        onChange={(e) => setPartSearch(e.target.value)}
-                        placeholder="ابحث بالاسم أو الرقم أو الماركة لتضييق القائمة"
-                        aria-label="تصفية قائمة قطع الغيار"
-                        className={`${INPUT_CLASS} pr-9`}
-                      />
-                    </div>
-                    <select
-                      id="restock-part"
-                      required
-                      value={selectedPartId}
-                      onChange={(e) => handlePartChange(e.target.value)}
-                      className={`${INPUT_CLASS} py-2.5 mt-2`}
-                    >
-                      <option value="" className="bg-surface-950 text-surface-400">
-                        -- اختر من كتالوج قطع الغيار ({filteredParts.length}) --
-                      </option>
-                      {filteredParts.map(p => (
-                        <option key={p.id} value={p.id} className="bg-surface-950 text-white">
-                          {p.name} (رقم: {p.part_number}) - المتوفر حالياً: {p.stock_quantity}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label htmlFor="restock-quantity" className="text-xs text-surface-300 font-bold block">
-                    الكمية المستلمة <span className="text-primary-400">*</span>
-                  </label>
-                  <input
-                    id="restock-quantity"
-                    type="number"
-                    required
-                    min="1"
-                    step="1"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    placeholder="مثال: 50"
-                    className={`${INPUT_CLASS} font-mono`}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="restock-currency" className="text-xs text-surface-300 font-bold block">
-                    عملة الشراء
-                  </label>
-                  <select
-                    id="restock-currency"
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className={`${INPUT_CLASS} py-2.5`}
-                  >
-                    <option value="" className="bg-surface-950">{currencyLabel(BASE_CURRENCY)}</option>
-                    {latestRates.currencies.map((code) => (
-                      <option key={code} value={code} className="bg-surface-950">
-                        {currencyLabel(code)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {isForeign ? (
-                <div className="space-y-3 p-3.5 rounded-xl border border-white/5 bg-surface-950/30">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label htmlFor="restock-foreign-cost" className="text-xs text-surface-300 font-bold block">
-                        تكلفة الوحدة بـ{currencyName(currency)} <span className="text-primary-400">*</span>
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="restock-foreign-cost"
-                          type="number"
-                          required
-                          min="0"
-                          step="0.01"
-                          value={foreignUnitCost}
-                          onChange={(e) => setForeignUnitCost(e.target.value)}
-                          placeholder={
-                            selectedPart?.cost_currency === currency && selectedPart?.foreign_cost
-                              ? `آخر تكلفة: ${selectedPart.foreign_cost}`
-                              : 'مثال: 12.50'
-                          }
-                          className={`${INPUT_CLASS} pl-12 font-mono text-left`}
-                          dir="ltr"
-                        />
-                        <span className="absolute left-3 top-2 text-[10px] text-surface-400 font-bold" aria-hidden="true">{currency}</span>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <label htmlFor="restock-rate" className="text-xs text-surface-300 font-bold block">
-                        سعر الصرف (اختياري)
-                      </label>
-                      <input
-                        id="restock-rate"
-                        type="number"
-                        min="0.0001"
-                        step="0.0001"
-                        value={exchangeRate}
-                        onChange={(e) => setExchangeRate(e.target.value)}
-                        placeholder={latestRate ? `آخر سعر: ${latestRate}` : 'لا يوجد سعر مسجّل'}
-                        aria-describedby="restock-rate-hint"
-                        className={`${INPUT_CLASS} font-mono text-left`}
-                        dir="ltr"
-                      />
-                    </div>
-                  </div>
-                  <p id="restock-rate-hint" className="text-[11px] text-surface-400 leading-relaxed">
-                    اتركه فارغاً لاستخدام آخر سعر مسجّل
-                    {latestRate ? ` (${formatRate(latestRate)} جنيه لكل 1 ${currency})` : ''}.
-                    تُحفظ التكلفة الأجنبية على القطعة لتُعاد منها أسعار البيع عند تغيّر سعر الصرف.
-                  </p>
-                  {!latestRate && parseAmount(exchangeRate) === null && (
-                    <div className="p-2.5 rounded-lg bg-warning-500/10 border border-warning-500/20 text-warning-400 text-[11px] flex items-start gap-2">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-                      <span>
-                        لا يوجد سعر صرف مسجّل لـ{currencyName(currency)}. أدخل السعر هنا
-                        {isManager ? (
-                          <> أو <Link to="/dashboard/settings?tab=rates" className="underline font-bold">سجّله من الإعدادات</Link></>
-                        ) : ' أو اطلب من المدير تسجيله'}.
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-surface-400">تكلفة الوحدة بالجنيه:</span>
-                    <strong className="text-white font-mono">
-                      {unitCostSdg !== null ? `${formatCurrency(unitCostSdg)} ج.س` : '—'}
-                    </strong>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <label htmlFor="restock-price" className="text-xs text-surface-300 font-bold block">
-                    سعر الشراء / تكلفة القطعة بالجنيه <span className="text-primary-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="restock-price"
-                      type="number"
-                      required
-                      min="0"
-                      step="0.01"
-                      value={purchasePrice}
-                      onChange={(e) => setPurchasePrice(e.target.value)}
-                      placeholder="مثال: 4500"
-                      className={`${INPUT_CLASS} pl-12 font-mono text-left`}
-                      dir="ltr"
-                    />
-                    <span className="absolute left-3 top-2 text-[10px] text-surface-400 font-bold" aria-hidden="true">SDG</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label htmlFor="restock-payment" className="text-xs text-surface-300 font-bold block">
-                    كيف دُفع الثمن؟ <span className="text-primary-400">*</span>
-                  </label>
-                  <select
-                    id="restock-payment"
-                    required
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    aria-describedby="restock-payment-hint"
-                    className={`${INPUT_CLASS} py-2.5`}
-                  >
-                    <option value="" className="bg-surface-950">-- اختر --</option>
-                    {SUPPLY_PAYMENT_METHODS.map(({ value, label }) => (
-                      <option key={value} value={value} className="bg-surface-950">{label}</option>
-                    ))}
-                  </select>
-                </div>
-                {paymentMethod === 'bank' && (
-                  <div className="space-y-1">
-                    <label htmlFor="restock-bank" className="text-xs text-surface-300 font-bold block">
-                      الحساب البنكي <span className="text-primary-400">*</span>
-                    </label>
-                    <select
-                      id="restock-bank"
-                      required
-                      value={bankAccount}
-                      onChange={(e) => setBankAccount(e.target.value)}
-                      className={`${INPUT_CLASS} py-2.5`}
-                    >
-                      <option value="" className="bg-surface-950">-- اختر الحساب --</option>
-                      {bankAccounts.map((account) => (
-                        <option key={account.id} value={account.id} className="bg-surface-950">{account.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-              <p id="restock-payment-hint" className="text-[11px] text-surface-400 leading-relaxed">
-                {SUPPLY_PAYMENT_METHODS.find(({ value }) => value === paymentMethod)?.hint
-                  || 'المدفوع نقداً يُخصم من النقد المتوقع في الصندوق اليوم. لا تسجّله مصروفاً أيضاً.'}
-              </p>
 
               <div className="space-y-1">
-                <label htmlFor="restock-invoice" className="text-xs text-surface-300 font-bold block">
-                  الرقم المرجعي للفاتورة الورقية (اختياري)
+                <label htmlFor="supplier-email" className="text-xs text-surface-300 font-bold block">
+                  البريد الإلكتروني
                 </label>
                 <input
-                  id="restock-invoice"
-                  type="text"
-                  maxLength={100}
-                  value={invoiceRef}
-                  onChange={(e) => setInvoiceRef(e.target.value)}
-                  placeholder="مثال: INV-2026-991"
-                  className={`${INPUT_CLASS} font-mono`}
+                  id="supplier-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={`${INPUT_CLASS} text-left font-mono`}
+                  dir="ltr"
                 />
+                <FieldError field="supplier-email" />
               </div>
-
-              {/* Total cost live calculation helper */}
-              {dealTotal !== null && (
-                <div className="p-3.5 bg-primary-500/5 border border-primary-500/15 rounded-xl flex items-center justify-between text-xs">
-                  <span className="text-surface-400 font-bold">المجموع الإجمالي للصفقة:</span>
-                  <strong className="text-primary-400 font-mono text-sm">
-                    {formatCurrency(dealTotal)} ج.س
-                  </strong>
-                </div>
-              )}
-
-              <ErrorBox>{dealError}</ErrorBox>
-
-              <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={() => setShowRestockModal(false)}
-                  className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingDeal || partsLoading}
-                  className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:bg-primary-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
-                >
-                  {submittingDeal ? (
-                    <>
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>جاري التسجيل...</span>
-                    </>
-                  ) : (
-                    <span>تسجيل الصفقة وزيادة المخزون</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Reverse Deal Confirmation */}
-      {dealToReverse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="reverse-deal-title"
-            aria-describedby="reverse-deal-desc"
-            className="glass-card w-full max-w-md p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200"
-          >
-            <h2 id="reverse-deal-title" className="text-lg font-bold text-white flex items-center gap-2">
-              <Undo2 className="w-5 h-5 text-danger-400" aria-hidden="true" />
-              <span>إلغاء التوريد #{dealToReverse.id}</span>
-            </h2>
-            <div id="reverse-deal-desc" className="space-y-3 text-sm text-surface-300 leading-relaxed">
-              <p>
-                سيُخصم <strong className="text-white font-mono">{dealToReverse.quantity_added}</strong> من مخزون
-                «<strong className="text-white">{dealToReverse.spare_part_name}</strong>»، ويعود متوسط تكلفتها كما كان
-                قبل هذا التوريد، ويُحذف سجلّه (تبقى حركة الإلغاء في سجل حركات المخزون).
-              </p>
-              <p className="p-3 rounded-xl bg-warning-500/10 border border-warning-500/20 text-warning-400 text-xs flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
-                <span>
-                  يُسمح بالإلغاء فقط إذا لم تُسجَّل على القطعة أي حركة بعد هذا التوريد (بيع أو توريد آخر أو تسوية).
-                  إن وُجدت، عالج الفرق بتسوية مخزون معتمدة بدل الإلغاء.
-                </span>
-              </p>
             </div>
 
-            <ErrorBox>{reverseError}</ErrorBox>
+            <div className="space-y-1">
+              <label htmlFor="supplier-address" className="text-xs text-surface-300 font-bold block">
+                عنوان المستودع / المقر
+              </label>
+              <textarea
+                id="supplier-address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                rows={2}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="supplier-opening" className="text-xs text-surface-300 font-bold block">
+                رصيد افتتاحي مستحق له
+              </label>
+              <input
+                id="supplier-opening"
+                type="text"
+                inputMode="decimal"
+                value={openingBalance}
+                onChange={(e) => setOpeningBalance(e.target.value)}
+                className={`${INPUT_CLASS} text-left`}
+                dir="ltr"
+              />
+              <p className="text-xs text-surface-400">دين سابق على استخدام النظام. التوريد الآجل يُضاف وحده، فلا تُدخله هنا.</p>
+            </div>
+
+            <div className="flex items-center gap-2.5 py-1">
+              <input
+                type="checkbox"
+                id="isActive"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="w-4 h-4 rounded bg-surface-950 text-primary-500 focus:ring-0 border-white/10"
+              />
+              <label htmlFor="isActive" className="text-xs text-surface-300 cursor-pointer">
+                مورد نشط ويتم التعامل معه حالياً
+              </label>
+            </div>
+
+            <ErrorBox>{profileError}</ErrorBox>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
               <button
                 type="button"
-                onClick={() => setDealToReverse(null)}
+                onClick={() => setShowEditModal(false)}
                 className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
               >
-                تراجع
+                إلغاء
               </button>
               <button
-                type="button"
-                onClick={handleReverseDeal}
-                disabled={reversing}
-                className="flex items-center gap-2 bg-danger-600 hover:bg-danger-500 disabled:opacity-60 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
+                type="submit"
+                disabled={updatingProfile}
+                className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:bg-primary-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
               >
-                {reversing && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
-                <span>تأكيد إلغاء التوريد</span>
+                {updatingProfile ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>جاري حفظ التعديلات...</span>
+                  </>
+                ) : (
+                  <span>تأكيد التعديل</span>
+                )}
               </button>
             </div>
+          </Form>
+        </ModalShell>
+      )}
+
+      {/* Add New Restock Deal Modal */}
+      {showRestockModal && (
+        <ModalShell title="تسجيل توريدة جديدة / شراء مخزون" icon={Plus} onClose={() => setShowRestockModal(false)} busy={submittingDeal}>
+          <Form onSubmit={handleCreateRestockDeal} className="space-y-4">
+            <div className="space-y-1">
+              <label htmlFor="restock-part" className="text-xs text-surface-300 font-bold block">
+                اختر قطعة الغيار المستلمة <span className="text-primary-400">*</span>
+              </label>
+              {partsError ? (
+                <div className="space-y-2">
+                  <ErrorBox>{partsError}</ErrorBox>
+                  <button type="button" onClick={loadParts} className="text-xs text-primary-400 font-bold">
+                    إعادة المحاولة
+                  </button>
+                </div>
+              ) : partsLoading ? (
+                <div className="flex items-center gap-2 text-xs text-surface-400 py-2">
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>جاري تحميل كتالوج قطع الغيار...</span>
+                </div>
+              ) : (
+                <>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-surface-400 absolute right-3 top-2.5" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={partSearch}
+                      onChange={(e) => setPartSearch(e.target.value)}
+                      placeholder="ابحث بالاسم أو الرقم أو الماركة لتضييق القائمة"
+                      aria-label="تصفية قائمة قطع الغيار"
+                      className={`${INPUT_CLASS} pr-9`}
+                    />
+                  </div>
+                  <select
+                    id="restock-part"
+                    required
+                    value={selectedPartId}
+                    onChange={(e) => handlePartChange(e.target.value)}
+                    className={`${INPUT_CLASS} py-2.5 mt-2`}
+                  >
+                    <option value="" className="bg-surface-950 text-surface-400">
+                      -- اختر من كتالوج قطع الغيار ({filteredParts.length}) --
+                    </option>
+                    {filteredParts.map(p => (
+                      <option key={p.id} value={p.id} className="bg-surface-950 text-white">
+                        {p.name} (رقم: {p.part_number}) - المتوفر حالياً: {p.stock_quantity}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError field="restock-part" />
+                </>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="restock-quantity" className="text-xs text-surface-300 font-bold block">
+                  الكمية المستلمة <span className="text-primary-400">*</span>
+                </label>
+                <input
+                  id="restock-quantity"
+                  type="number"
+                  required
+                  min="1"
+                  step="1"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="مثال: 50"
+                  className={`${INPUT_CLASS} font-mono`}
+                />
+                <FieldError field="restock-quantity" />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="restock-currency" className="text-xs text-surface-300 font-bold block">
+                  عملة الشراء
+                </label>
+                <select
+                  id="restock-currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className={`${INPUT_CLASS} py-2.5`}
+                >
+                  <option value="" className="bg-surface-950">{currencyLabel(BASE_CURRENCY)}</option>
+                  {latestRates.currencies.map((code) => (
+                    <option key={code} value={code} className="bg-surface-950">
+                      {currencyLabel(code)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {isForeign ? (
+              <div className="space-y-3 p-3.5 rounded-xl border border-white/5 bg-surface-950/30">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label htmlFor="restock-foreign-cost" className="text-xs text-surface-300 font-bold block">
+                      تكلفة الوحدة بـ{currencyName(currency)} <span className="text-primary-400">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="restock-foreign-cost"
+                        type="number"
+                        required
+                        min="0"
+                        step="0.01"
+                        value={foreignUnitCost}
+                        onChange={(e) => setForeignUnitCost(e.target.value)}
+                        placeholder={
+                          selectedPart?.cost_currency === currency && selectedPart?.foreign_cost
+                            ? `آخر تكلفة: ${selectedPart.foreign_cost}`
+                            : 'مثال: 12.50'
+                        }
+                        className={`${INPUT_CLASS} pl-12 font-mono text-left`}
+                        dir="ltr"
+                      />
+                      <FieldError field="restock-foreign-cost" />
+                      <span className="absolute left-3 top-2 text-[10px] text-surface-400 font-bold" aria-hidden="true">{currency}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="restock-rate" className="text-xs text-surface-300 font-bold block">
+                      سعر الصرف (اختياري)
+                    </label>
+                    <input
+                      id="restock-rate"
+                      type="number"
+                      min="0.0001"
+                      step="0.0001"
+                      value={exchangeRate}
+                      onChange={(e) => setExchangeRate(e.target.value)}
+                      placeholder={latestRate ? `آخر سعر: ${latestRate}` : 'لا يوجد سعر مسجّل'}
+                      aria-describedby="restock-rate-hint"
+                      className={`${INPUT_CLASS} font-mono text-left`}
+                      dir="ltr"
+                    />
+                    <FieldError field="restock-rate" />
+                  </div>
+                </div>
+                <p id="restock-rate-hint" className="text-[11px] text-surface-400 leading-relaxed">
+                  اتركه فارغاً لاستخدام آخر سعر مسجّل
+                  {latestRate ? ` (${formatRate(latestRate)} جنيه لكل 1 ${currency})` : ''}.
+                  تُحفظ التكلفة الأجنبية على القطعة لتُعاد منها أسعار البيع عند تغيّر سعر الصرف.
+                </p>
+                {!latestRate && parseAmount(exchangeRate) === null && (
+                  <div className="p-2.5 rounded-lg bg-warning-500/10 border border-warning-500/20 text-warning-400 text-[11px] flex items-start gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+                    <span>
+                      لا يوجد سعر صرف مسجّل لـ{currencyName(currency)}. أدخل السعر هنا
+                      {isManager ? (
+                        <> أو <Link to="/dashboard/settings?tab=rates" className="underline font-bold">سجّله من الإعدادات</Link></>
+                      ) : ' أو اطلب من المدير تسجيله'}.
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-surface-400">تكلفة الوحدة بالجنيه:</span>
+                  <strong className="text-white font-mono">
+                    {unitCostSdg !== null ? `${formatCurrency(unitCostSdg)} ج.س` : '—'}
+                  </strong>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <label htmlFor="restock-price" className="text-xs text-surface-300 font-bold block">
+                  سعر الشراء / تكلفة القطعة بالجنيه <span className="text-primary-400">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    id="restock-price"
+                    type="number"
+                    required
+                    min="0"
+                    step="0.01"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value)}
+                    placeholder="مثال: 4500"
+                    className={`${INPUT_CLASS} pl-12 font-mono text-left`}
+                    dir="ltr"
+                  />
+                  <FieldError field="restock-price" />
+                  <span className="absolute left-3 top-2 text-[10px] text-surface-400 font-bold" aria-hidden="true">SDG</span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="restock-payment" className="text-xs text-surface-300 font-bold block">
+                  كيف دُفع الثمن؟ <span className="text-primary-400">*</span>
+                </label>
+                <select
+                  id="restock-payment"
+                  required
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  aria-describedby="restock-payment-hint"
+                  className={`${INPUT_CLASS} py-2.5`}
+                >
+                  <option value="" className="bg-surface-950">-- اختر --</option>
+                  {SUPPLY_PAYMENT_METHODS.map(({ value, label }) => (
+                    <option key={value} value={value} className="bg-surface-950">{label}</option>
+                  ))}
+                </select>
+                <FieldError field="restock-payment" />
+              </div>
+              {paymentMethod === 'bank' && (
+                <div className="space-y-1">
+                  <label htmlFor="restock-bank" className="text-xs text-surface-300 font-bold block">
+                    الحساب البنكي <span className="text-primary-400">*</span>
+                  </label>
+                  <select
+                    id="restock-bank"
+                    required
+                    value={bankAccount}
+                    onChange={(e) => setBankAccount(e.target.value)}
+                    className={`${INPUT_CLASS} py-2.5`}
+                  >
+                    <option value="" className="bg-surface-950">-- اختر الحساب --</option>
+                    {bankAccounts.map((account) => (
+                      <option key={account.id} value={account.id} className="bg-surface-950">{account.name}</option>
+                    ))}
+                  </select>
+                  <FieldError field="restock-bank" />
+                </div>
+              )}
+            </div>
+            <p id="restock-payment-hint" className="text-[11px] text-surface-400 leading-relaxed">
+              {SUPPLY_PAYMENT_METHODS.find(({ value }) => value === paymentMethod)?.hint
+                || 'المدفوع نقداً يُخصم من النقد المتوقع في الصندوق اليوم. لا تسجّله مصروفاً أيضاً.'}
+            </p>
+
+            <div className="space-y-1">
+              <label htmlFor="restock-invoice" className="text-xs text-surface-300 font-bold block">
+                الرقم المرجعي للفاتورة الورقية (اختياري)
+              </label>
+              <input
+                id="restock-invoice"
+                type="text"
+                maxLength={100}
+                value={invoiceRef}
+                onChange={(e) => setInvoiceRef(e.target.value)}
+                placeholder="مثال: INV-2026-991"
+                className={`${INPUT_CLASS} font-mono`}
+              />
+            </div>
+
+            {/* Total cost live calculation helper */}
+            {dealTotal !== null && (
+              <div className="p-3.5 bg-primary-500/5 border border-primary-500/15 rounded-xl flex items-center justify-between text-xs">
+                <span className="text-surface-400 font-bold">المجموع الإجمالي للصفقة:</span>
+                <strong className="text-primary-400 font-mono text-sm">
+                  {formatCurrency(dealTotal)} ج.س
+                </strong>
+              </div>
+            )}
+
+            <ErrorBox>{dealError}</ErrorBox>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
+              <button
+                type="button"
+                onClick={() => setShowRestockModal(false)}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={submittingDeal || partsLoading}
+                className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:bg-primary-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
+              >
+                {submittingDeal ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>جاري التسجيل...</span>
+                  </>
+                ) : (
+                  <span>تسجيل الصفقة وزيادة المخزون</span>
+                )}
+              </button>
+            </div>
+          </Form>
+        </ModalShell>
+      )}
+
+      {/* Reverse Deal Confirmation */}
+      {dealToReverse && (
+        <ModalShell title={`إلغاء التوريد #${dealToReverse.id}`} icon={Undo2} onClose={() => setDealToReverse(null)} busy={reversing} maxWidth="max-w-md">
+          <div className="space-y-3 text-sm text-surface-300 leading-relaxed">
+            <p>
+              سيُخصم <strong className="text-white font-mono">{dealToReverse.quantity_added}</strong> من مخزون
+              «<strong className="text-white">{dealToReverse.spare_part_name}</strong>»، ويعود متوسط تكلفتها كما كان
+              قبل هذا التوريد، ويُحذف سجلّه (تبقى حركة الإلغاء في سجل حركات المخزون).
+            </p>
+            <p className="p-3 rounded-xl bg-warning-500/10 border border-warning-500/20 text-warning-400 text-xs flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
+              <span>
+                يُسمح بالإلغاء فقط إذا لم تُسجَّل على القطعة أي حركة بعد هذا التوريد (بيع أو توريد آخر أو تسوية).
+                إن وُجدت، عالج الفرق بتسوية مخزون معتمدة بدل الإلغاء.
+              </span>
+            </p>
           </div>
-        </div>
+
+          <ErrorBox>{reverseError}</ErrorBox>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
+            <button
+              type="button"
+              onClick={() => setDealToReverse(null)}
+              className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              onClick={handleReverseDeal}
+              disabled={reversing}
+              className="flex items-center gap-2 bg-danger-600 hover:bg-danger-500 disabled:opacity-60 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
+            >
+              {reversing && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
+              <span>تأكيد إلغاء التوريد</span>
+            </button>
+          </div>
+        </ModalShell>
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import { Mail, Calendar, Phone, User, Loader2, Eye, RefreshCw } from 'lucide-rea
 import { DATE_LOCALE } from '../utils/dates';
 import { ErrorState } from '../components/cash/PageStates';
 import { apiErrorMessage } from '../utils/api';
+import ModalShell from '../components/sales/ModalShell';
 import Pagination from '../components/sales/Pagination';
 import usePagedList from '../hooks/usePagedList';
 
@@ -141,54 +142,43 @@ export default function Messages() {
 
       {/* Message Modal Detail View */}
       {selectedMsg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-950/80 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-lg glass-card p-6 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center gap-3 border-b border-white/5 pb-4">
-              <div className="w-10 h-10 rounded-xl bg-primary-600/20 flex items-center justify-center">
-                <Mail className="w-5 h-5 text-primary-400" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-white">تفاصيل رسالة التواصل</h3>
-                <p className="text-xs text-surface-400 mt-0.5">{formatDate(selectedMsg.created_at)}</p>
-              </div>
-            </div>
+        <ModalShell title={`رسالة من ${selectedMsg.name}`} icon={Mail} onClose={() => setSelectedMsg(null)} closeOnBackdrop>
+          <p className="text-xs text-surface-400">{formatDate(selectedMsg.created_at)}</p>
 
-            {/* Sender Meta Card */}
-            <div className="p-4 rounded-xl bg-surface-950/60 border border-white/5 space-y-2 text-sm text-surface-300">
-              <div className="flex items-center gap-2">
-                <span className="text-surface-400 font-semibold w-24">المرسل:</span>
-                <span className="text-white font-medium">{selectedMsg.name}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-surface-400 font-semibold w-24">البريد:</span>
-                <span className="select-all text-primary-400">{selectedMsg.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-surface-400 font-semibold w-24">الهاتف:</span>
-                <span dir="ltr">{selectedMsg.phone || '-'}</span>
-              </div>
+          {/* Sender Meta Card */}
+          <div className="p-4 rounded-xl bg-surface-950/60 border border-white/5 space-y-2 text-sm text-surface-300">
+            <div className="flex items-center gap-2">
+              <span className="text-surface-400 font-semibold w-24">المرسل:</span>
+              <span className="text-white font-medium">{selectedMsg.name}</span>
             </div>
-
-            {/* Message Body */}
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-surface-400">محتوى الرسالة:</span>
-              <p className="p-4 rounded-xl bg-surface-950/80 border border-white/5 text-sm text-surface-200 leading-relaxed whitespace-pre-wrap select-text">
-                {selectedMsg.message}
-              </p>
+            <div className="flex items-center gap-2">
+              <span className="text-surface-400 font-semibold w-24">البريد:</span>
+              <span className="select-all text-primary-400">{selectedMsg.email}</span>
             </div>
-
-            {/* Modal Actions */}
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={() => setSelectedMsg(null)}
-                className="w-full sm:w-auto h-10 px-6 rounded-xl bg-surface-800 text-surface-300 text-sm hover:bg-surface-700 transition-colors font-medium"
-              >
-                إغلاق النافذة
-              </button>
+            <div className="flex items-center gap-2">
+              <span className="text-surface-400 font-semibold w-24">الهاتف:</span>
+              <span dir="ltr">{selectedMsg.phone || '-'}</span>
             </div>
           </div>
-        </div>
+
+          {/* Message Body */}
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-surface-400">محتوى الرسالة:</span>
+            <p className="p-4 rounded-xl bg-surface-950/80 border border-white/5 text-sm text-surface-200 leading-relaxed whitespace-pre-wrap select-text">
+              {selectedMsg.message}
+            </p>
+          </div>
+
+          {/* Modal Actions */}
+          <div className="flex justify-end pt-2">
+            <button
+              onClick={() => setSelectedMsg(null)}
+              className="w-full sm:w-auto h-10 px-6 rounded-xl bg-surface-800 text-surface-300 text-sm hover:bg-surface-700 transition-colors font-medium"
+            >
+              إغلاق النافذة
+            </button>
+          </div>
+        </ModalShell>
       )}
     </div>
   );

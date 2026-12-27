@@ -4,6 +4,7 @@ import { AlertCircle, Loader2, UserPlus } from 'lucide-react';
 import api from '../../api/axios';
 import { apiErrorMessage } from '../../utils/api';
 import ModalShell from '../sales/ModalShell';
+import Form, { FieldError } from '../Form';
 
 const fieldClass = 'w-full px-3 py-2 rounded-xl bg-surface-800 border border-white/10 text-white text-sm '
   + 'focus:border-primary-500 h-10 placeholder-surface-400';
@@ -53,7 +54,7 @@ export default function QuickAddCustomerModal({ initialText = '', onClose, onCre
   // يُرسم في body: داخل لوحة السلة يحبسه سياق التراكب فتظهر القائمة الجانبية فوقه.
   return createPortal(
     <ModalShell title="إضافة عميل جديد" icon={UserPlus} onClose={onClose} busy={saving} maxWidth="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <Form onSubmit={handleSubmit} className="space-y-4">
         {fields.map((field, index) => (
           <div key={field.name}>
             <label htmlFor={`${ids}-${field.name}`} className="block text-xs font-semibold text-surface-300 mb-1">
@@ -71,6 +72,7 @@ export default function QuickAddCustomerModal({ initialText = '', onClose, onCre
               autoFocus={index === 0}
               className={fieldClass}
             />
+            <FieldError field={`${ids}-${field.name}`} />
           </div>
         ))}
 
@@ -98,7 +100,7 @@ export default function QuickAddCustomerModal({ initialText = '', onClose, onCre
             حفظ العميل
           </button>
         </div>
-      </form>
+      </Form>
     </ModalShell>,
     document.body,
   );

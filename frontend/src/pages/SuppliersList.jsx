@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
+import ModalShell from '../components/sales/ModalShell';
 import Pagination from '../components/sales/Pagination';
 import useDebouncedValue from '../components/sales/useDebouncedValue';
 import usePagedList from '../hooks/usePagedList';
@@ -9,6 +10,7 @@ import { isPrivilegedRole, toCents } from '../components/sales/salesUtils';
 import { parseMoneyInput } from '../components/cash/cashMath';
 import { apiErrorMessage } from '../utils/api';
 import { formatCurrency } from '../utils/currency';
+import Form, { FieldError } from '../components/Form';
 import {
   Truck, Plus, Search, Phone, Mail, MapPin, User,
   Loader2, AlertCircle, Eye, RefreshCw
@@ -51,6 +53,18 @@ export default function SuppliersList() {
   const [openingBalance, setOpeningBalance] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // نموذج فارغ في كل فتح: ما تجاهله المستخدم لا يعود.
+  const openModal = () => {
+    setCompanyName('');
+    setContactPerson('');
+    setPhoneNumber('');
+    setEmail('');
+    setAddress('');
+    setOpeningBalance('');
+    setError('');
+    setShowModal(true);
+  };
+
   const handleCreateSupplier = async (e) => {
     e.preventDefault();
     if (!companyName || !phoneNumber) {
@@ -80,13 +94,6 @@ export default function SuppliersList() {
       await api.post('/suppliers/', payload);
       fetchSuppliers();
       
-      // Reset Form & Close Modal
-      setCompanyName('');
-      setContactPerson('');
-      setPhoneNumber('');
-      setEmail('');
-      setAddress('');
-      setOpeningBalance('');
       setShowModal(false);
     } catch (err) {
       setError(apiErrorMessage(err, 'فشل تسجيل المورد الجديد. الرجاء التحقق من البيانات.'));
@@ -121,7 +128,7 @@ export default function SuppliersList() {
             <RefreshCw className="w-5 h-5" />
           </button>
           <button
-            onClick={() => setShowModal(true)}
+            onClick={openModal}
             className="flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white px-5 py-2.5 rounded-xl font-bold transition-all hover:shadow-lg hover:shadow-primary-600/20 text-sm w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
@@ -272,145 +279,137 @@ export default function SuppliersList() {
 
       {/* Add New Supplier Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="glass-card w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between p-5 border-b border-white/5 bg-white/2">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Plus className="w-5 h-5 text-primary-400" />
-                <span>إضافة مورد جديد</span>
-              </h2>
-              <button
-                onClick={() => setShowModal(false)}
-                aria-label="إغلاق"
-                className="text-surface-400 hover:text-white transition"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateSupplier} className="p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-xs text-surface-300 font-bold block">
-                    اسم الشركة / المورد <span className="text-primary-400">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="مثال: شركة المحركات المحدودة"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs text-surface-300 font-bold block">
-                    الشخص المسؤول (اختياري)
-                  </label>
-                  <input
-                    type="text"
-                    value={contactPerson}
-                    onChange={(e) => setContactPerson(e.target.value)}
-                    placeholder="مثال: أ. محمد أحمد"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs text-surface-300 font-bold block">
-                    رقم الهاتف <span className="text-primary-400">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="مثال: 0912345678"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left font-mono"
-                    dir="ltr"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs text-surface-300 font-bold block">
-                    البريد الإلكتروني (اختياري)
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="example@domain.com"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left font-mono"
-                    dir="ltr"
-                  />
-                </div>
+        <ModalShell title="إضافة مورد جديد" icon={Plus} onClose={() => setShowModal(false)} busy={submitting}>
+          <Form onSubmit={handleCreateSupplier} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="new-supplier-company" className="text-xs text-surface-300 font-bold block">
+                  اسم الشركة / المورد <span className="text-primary-400">*</span>
+                </label>
+                <input
+                  id="new-supplier-company"
+                  type="text"
+                  required
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="مثال: شركة المحركات المحدودة"
+                  className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
+                />
+                <FieldError field="new-supplier-company" />
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-surface-300 font-bold block">
-                  عنوان المستودع / المقر (اختياري)
+                <label htmlFor="new-supplier-contact" className="text-xs text-surface-300 font-bold block">
+                  الشخص المسؤول (اختياري)
                 </label>
-                <textarea
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="مثال: الخرطوم، السوق المحلي، عمارة المحرك"
-                  rows={2}
+                <input
+                  id="new-supplier-contact"
+                  type="text"
+                  value={contactPerson}
+                  onChange={(e) => setContactPerson(e.target.value)}
+                  placeholder="مثال: أ. محمد أحمد"
                   className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
                 />
               </div>
 
-              {privileged && (
-                <div className="space-y-1">
-                  <label htmlFor="new-supplier-opening" className="text-xs text-surface-300 font-bold block">
-                    دين سابق له علينا (اختياري)
-                  </label>
-                  <input
-                    id="new-supplier-opening"
-                    type="text"
-                    inputMode="decimal"
-                    value={openingBalance}
-                    onChange={(e) => setOpeningBalance(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left"
-                    dir="ltr"
-                  />
-                </div>
-              )}
-
-              {error && (
-                <div className="p-3 bg-danger-500/10 border border-danger-500/20 text-danger-400 text-xs rounded-xl flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:bg-primary-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>جاري التسجيل...</span>
-                    </>
-                  ) : (
-                    <span>تأكيد الإضافة</span>
-                  )}
-                </button>
+              <div className="space-y-1">
+                <label htmlFor="new-supplier-phone" className="text-xs text-surface-300 font-bold block">
+                  رقم الهاتف <span className="text-primary-400">*</span>
+                </label>
+                <input
+                  id="new-supplier-phone"
+                  type="text"
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="مثال: 0912345678"
+                  className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left font-mono"
+                  dir="ltr"
+                />
+                <FieldError field="new-supplier-phone" />
               </div>
-            </form>
-          </div>
-        </div>
+
+              <div className="space-y-1">
+                <label htmlFor="new-supplier-email" className="text-xs text-surface-300 font-bold block">
+                  البريد الإلكتروني (اختياري)
+                </label>
+                <input
+                  id="new-supplier-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="example@domain.com"
+                  className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left font-mono"
+                  dir="ltr"
+                />
+                <FieldError field="new-supplier-email" />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="new-supplier-address" className="text-xs text-surface-300 font-bold block">
+                عنوان المستودع / المقر (اختياري)
+              </label>
+              <textarea
+                id="new-supplier-address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="مثال: الخرطوم، السوق المحلي، عمارة المحرك"
+                rows={2}
+                className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all"
+              />
+            </div>
+
+            {privileged && (
+              <div className="space-y-1">
+                <label htmlFor="new-supplier-opening" className="text-xs text-surface-300 font-bold block">
+                  دين سابق له علينا (اختياري)
+                </label>
+                <input
+                  id="new-supplier-opening"
+                  type="text"
+                  inputMode="decimal"
+                  value={openingBalance}
+                  onChange={(e) => setOpeningBalance(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full px-3 py-2 bg-surface-950/60 border border-white/5 focus:border-primary-500/50 rounded-xl text-sm text-white placeholder-surface-400 focus:outline-none transition-all text-left"
+                  dir="ltr"
+                />
+              </div>
+            )}
+
+            {error && (
+              <div role="alert" className="p-3 bg-danger-500/10 border border-danger-500/20 text-danger-400 text-xs rounded-xl flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-surface-300 hover:text-white rounded-xl text-xs transition"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex items-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:bg-primary-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>جاري التسجيل...</span>
+                  </>
+                ) : (
+                  <span>تأكيد الإضافة</span>
+                )}
+              </button>
+            </div>
+          </Form>
+        </ModalShell>
       )}
     </div>
   );

@@ -15,6 +15,7 @@ import {
   BTN_PRIMARY, BTN_SECONDARY, CHECKBOX_CLASS, ERROR_BOX, HINT_CLASS, INPUT_CLASS, LABEL_CLASS,
   TEXTAREA_CLASS,
 } from './styles';
+import Form, { FieldError } from '../Form';
 
 // قائمة السيارات الطويلة تحتاج حقل تصفية؛ القصيرة تُقرأ بنظرة.
 const CAR_FILTER_THRESHOLD = 8;
@@ -203,7 +204,7 @@ export default function PartFormModal({
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <Form onSubmit={handleSubmit} className="space-y-5">
           {/* ── الهوية ── */}
           <section className="space-y-3">
             <SectionTitle>بيانات القطعة</SectionTitle>
@@ -212,11 +213,13 @@ export default function PartFormModal({
                 <label htmlFor="part-form-name" className={LABEL_CLASS}>اسم القطعة *</label>
                 <input id="part-form-name" type="text" required value={form.name}
                   onChange={(e) => setField('name', e.target.value)} className={INPUT_CLASS} />
+                <FieldError field="part-form-name" />
               </div>
               <div>
                 <label htmlFor="part-form-part-number" className={LABEL_CLASS}>رقم القطعة *</label>
                 <input id="part-form-part-number" type="text" required value={form.part_number}
                   onChange={(e) => setField('part_number', e.target.value)} className={INPUT_CLASS} dir="ltr" />
+                <FieldError field="part-form-part-number" />
               </div>
               <div>
                 <label htmlFor="part-form-brand" className={LABEL_CLASS}>العلامة / المصنّع</label>
@@ -282,6 +285,7 @@ export default function PartFormModal({
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
                   </select>
+                  <FieldError field="part-form-category" />
                 </div>
                 <div>
                   <label htmlFor="part-form-supplier" className={LABEL_CLASS}>المورد (مصدر القطعة)</label>
@@ -357,6 +361,7 @@ export default function PartFormModal({
                   <input id="part-form-purchase-price" type="number" step="0.01" min="0" required
                     value={form.purchase_price} onChange={(e) => setField('purchase_price', e.target.value)}
                     className={INPUT_CLASS} dir="ltr" />
+                  <FieldError field="part-form-purchase-price" />
                   <p className={HINT_CLASS}>تكلفة الرصيد الافتتاحي؛ بعدها يُحسب متوسط التكلفة من التوريدات.</p>
                 </div>
               )}
@@ -365,6 +370,7 @@ export default function PartFormModal({
                 <input id="part-form-selling-price" type="number" step="0.01" min="0" required
                   value={form.selling_price} onChange={(e) => setField('selling_price', e.target.value)}
                   className={INPUT_CLASS} dir="ltr" />
+                <FieldError field="part-form-selling-price" />
               </div>
 
               {isEdit ? (
@@ -388,6 +394,7 @@ export default function PartFormModal({
                   <label htmlFor="part-form-opening" className={LABEL_CLASS}>الرصيد الافتتاحي</label>
                   <input id="part-form-opening" type="number" min="0" step="1" value={form.opening_quantity}
                     onChange={(e) => setField('opening_quantity', e.target.value)} className={INPUT_CLASS} dir="ltr" />
+                  <FieldError field="part-form-opening" />
                   <p className={HINT_CLASS}>الكمية الموجودة الآن؛ تُسجَّل حركة «رصيد افتتاحي» في سجل القطعة.</p>
                 </div>
               )}
@@ -396,6 +403,7 @@ export default function PartFormModal({
                   <label htmlFor="part-form-min-stock" className={LABEL_CLASS}>حد التنبيه</label>
                   <input id="part-form-min-stock" type="number" min="0" step="1" value={form.min_stock_alert}
                     onChange={(e) => setField('min_stock_alert', e.target.value)} className={INPUT_CLASS} dir="ltr" />
+                  <FieldError field="part-form-min-stock" />
                 </div>
                 <div>
                   <label htmlFor="part-form-shelf" className={LABEL_CLASS}>الرف</label>
@@ -429,12 +437,14 @@ export default function PartFormModal({
                     required={Boolean(form.cost_currency)} disabled={!form.cost_currency}
                     value={form.foreign_cost} onChange={(e) => setField('foreign_cost', e.target.value)}
                     className={INPUT_CLASS} dir="ltr" />
+                  <FieldError field="part-form-foreign-cost" />
                 </div>
                 <div>
                   <label htmlFor="part-form-markup" className={LABEL_CLASS}>هامش الربح %</label>
                   <input id="part-form-markup" type="number" step="0.01" min="0"
                     value={form.markup_percent} onChange={(e) => setField('markup_percent', e.target.value)}
                     placeholder="فارغ = هامش الفئة/المؤسسة" className={INPUT_CLASS} dir="ltr" />
+                  <FieldError field="part-form-markup" />
                 </div>
               </div>
 
@@ -509,7 +519,7 @@ export default function PartFormModal({
               {isEdit ? 'تحديث' : 'حفظ'}
             </button>
           </div>
-        </form>
+        </Form>
       )}
 
       {showAdjust && detail && (
