@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import api from '../../api/axios';
 import Orders from '../../pages/Orders';
@@ -51,5 +51,32 @@ describe('صفحة الطلبات الخارجية', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('يتجاوز حد ائتمان');
     expect(api.post.mock.calls[0][1]).toEqual({ payments: [] });
     expect(screen.getByLabelText('حالة الطلب #9')).not.toBeDisabled();
+  });
+
+  it('القطع تُفتح تحت الطلب نفسه وتُغلق', async () => {
+    render(<Orders />);
+    const toggle = await screen.findByRole('button', { name: 'قطع الطلب #9' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('list', { name: 'قطع الطلب #9' })).toHaveTextContent('فلتر زيت');
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('list', { name: 'قطع الطلب #9' })).not.toBeInTheDocument();
+  });
+
+  describe('على الهاتف', () => {
+    beforeEach(() => {
+      window.matchMedia = (query) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} });
+    });
+    afterEach(() => { delete window.matchMedia; });
+
+    it('بطاقة بلا جدول، وزر «بيع» فيها يفتح نافذة البيع', async () => {
+      render(<Orders />);
+      const sell = await screen.findByRole('button', { name: 'بيع' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(sell.closest('li')).toHaveTextContent('عثمان');
+      fireEvent.click(sell);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
   });
 });

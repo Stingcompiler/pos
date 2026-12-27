@@ -34,3 +34,5 @@ React 19 / Vite 8 / Tailwind 4 / lucide.
 ## الأوامر
 - `npm run lint:ui` — فحص الأنماط الممنوعة (تصاعدي مقابل `scripts/ui-lint-baseline.json`).
 - `npm run shots` — لقطات الشاشات إلى `frontend/shots/<label>/`.
+
+**الجداول العريضة:** جدول من 1280px فما فوق وآخر عمود (الإجراءات) ثابت عبر `STICKY_END` داخل `<ScrollTable stickyEnd>`، وبطاقات دونه بأزرار 44px. الأجزاء المشتركة بين السطر والبطاقة في ملف واحد (`TransferParts`، `OrderParts`).

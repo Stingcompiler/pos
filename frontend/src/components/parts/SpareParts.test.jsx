@@ -68,7 +68,7 @@ describe('SpareParts page', () => {
     render(<SpareParts />);
 
     expect(await screen.findByText('فلتر زيت')).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'سعر الشراء' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('table')).queryByText(/الشراء/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'تعديل فلتر زيت' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /استيراد Excel/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'سجل حركات فلتر زيت' })).toBeInTheDocument();
@@ -83,7 +83,10 @@ describe('SpareParts page', () => {
     api.put.mockResolvedValue({ data: { ...row, purchase_price: '1200.00' } });
     render(<SpareParts />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'تعديل فلتر زيت' }));
+    const editButton = await screen.findByRole('button', { name: 'تعديل فلتر زيت' });
+    // المدير يرى التكلفة تحت سعر البيع (الموظف لا يراها: الاختبار السابق).
+    expect(within(screen.getByRole('table')).getByText(/الشراء/)).toBeInTheDocument();
+    fireEvent.click(editButton);
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(within(dialog).getByLabelText('الفئة *')).toHaveValue('3'));
     expect(api.get).toHaveBeenCalledWith('spare-parts/7/');

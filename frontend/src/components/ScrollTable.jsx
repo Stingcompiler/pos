@@ -7,10 +7,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * بلا أي إشارة، فلا يعرف المستخدم أن هناك أعمدة أخرى. هنا يتلاشى الجدول عند الحافة
  * التي فيها بقية الأعمدة، وتظهر عبارة «اسحب» على الهاتف ما دام في الجدول المزيد.
  *
+ * `stickyEnd`: آخر عمود ثابت عند الحافة (STICKY_END)، فلا يُرسم التلاشي فوق أزراره.
+ *
  * relative مطلوبة: بدونها تخرج عناصر sr-only المطلقة داخل الجدول من الحاوية
  * وتوسّع الصفحة كلها (انظر tableWrappers.test.js).
  */
-export default function ScrollTable({ children, className = '' }) {
+export default function ScrollTable({ children, className = '', stickyEnd = false }) {
   const ref = useRef(null);
   const [edges, setEdges] = useState({ start: false, end: false });
 
@@ -50,7 +52,7 @@ export default function ScrollTable({ children, className = '' }) {
         {children}
       </div>
       {edges.start && <div aria-hidden="true" data-testid="fade-start" style={fade('start')} />}
-      {edges.end && <div aria-hidden="true" data-testid="fade-end" style={fade('end')} />}
+      {edges.end && !stickyEnd && <div aria-hidden="true" data-testid="fade-end" style={fade('end')} />}
       {edges.end && (
         <p className="md:hidden px-4 py-2 text-center text-xs text-surface-300 border-t border-white/5">
           اسحب الجدول جانبياً لرؤية بقية الأعمدة

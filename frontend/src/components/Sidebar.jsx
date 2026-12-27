@@ -4,122 +4,61 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import BrandMark from './BrandMark';
 import {
-  LayoutDashboard,
-  ShoppingCart,
-  Package,
-  FolderOpen,
-  Car,
-  FileText,
-  Users,
-  LogOut,
-  ChevronLeft,
-  ChevronRight,
-  Settings,
-  Mail,
-  Truck,
-  Wallet,
-  Landmark,
-  ClipboardList,
+  Car, ChartColumn, ChevronLeft, ChevronRight, ClipboardList, FileText, FolderOpen, Landmark, LayoutDashboard,
+  LogOut, Mail, Package, Settings, ShoppingBag, ShoppingCart, Truck, UserCog, Users, Wallet,
 } from 'lucide-react';
 
-const menuItems = [
+const ALL = ['manager', 'supervisor', 'employee'];
+const OFFICE = ['manager', 'supervisor'];
+const MANAGER = ['manager'];
+
+// لكل رابط أيقونة مختلفة: القائمة المطوية تعرض الأيقونات وحدها.
+const menuGroups = [
   {
-    label: 'لوحة التحكم',
-    icon: LayoutDashboard,
-    path: '/dashboard',
-    roles: ['manager', 'supervisor'],
+    items: [{ label: 'لوحة التحكم', icon: LayoutDashboard, path: '/dashboard', roles: OFFICE }],
   },
   {
-    label: 'نقطة البيع',
-    icon: ShoppingCart,
-    path: '/pos',
-    roles: ['manager', 'supervisor', 'employee'],
+    title: 'البيع',
+    items: [
+      { label: 'نقطة البيع', icon: ShoppingCart, path: '/pos', roles: ALL },
+      { label: 'الفواتير', icon: FileText, path: '/invoices', roles: ALL },
+      { label: 'العملاء', icon: Users, path: '/customers', roles: ALL },
+      { label: 'الطلبات الخارجية', icon: ShoppingBag, path: '/dashboard/orders', roles: OFFICE },
+    ],
   },
   {
-    label: 'قطع الغيار',
-    icon: Package,
-    path: '/spare-parts',
-    roles: ['manager', 'supervisor', 'employee'],
+    title: 'المخزون',
+    items: [
+      { label: 'قطع الغيار', icon: Package, path: '/spare-parts', roles: ALL },
+      { label: 'الفئات', icon: FolderOpen, path: '/categories', roles: ALL },
+      { label: 'موديلات السيارات', icon: Car, path: '/car-models', roles: ALL },
+      { label: 'الموردون', icon: Truck, path: '/dashboard/suppliers', roles: ALL },
+      { label: 'الجرد', icon: ClipboardList, path: '/stock-counts', roles: OFFICE },
+    ],
   },
   {
-    label: 'الفئات',
-    icon: FolderOpen,
-    path: '/categories',
-    roles: ['manager', 'supervisor', 'employee'],
+    title: 'المال',
+    items: [
+      { label: 'إقفال اليومية', icon: Wallet, path: '/dashboard/daily-close', roles: OFFICE },
+      { label: 'مطابقة التحويلات', icon: Landmark, path: '/dashboard/transfers', roles: OFFICE },
+      { label: 'تقارير المبيعات', icon: ChartColumn, path: '/dashboard/reports', roles: OFFICE },
+    ],
   },
   {
-    label: 'موديلات السيارات',
-    icon: Car,
-    path: '/car-models',
-    roles: ['manager', 'supervisor', 'employee'],
-  },
-  {
-    label: 'الفواتير',
-    icon: FileText,
-    path: '/invoices',
-    roles: ['manager', 'supervisor', 'employee'],
-  },
-  {
-    label: 'العملاء',
-    icon: Users,
-    path: '/customers',
-    roles: ['manager', 'supervisor', 'employee'],
-  },
-  {
-    label: 'إقفال اليومية',
-    icon: Wallet,
-    path: '/dashboard/daily-close',
-    roles: ['manager', 'supervisor'],
-  },
-  {
-    label: 'مطابقة التحويلات',
-    icon: Landmark,
-    path: '/dashboard/transfers',
-    roles: ['manager', 'supervisor'],
-  },
-  {
-    label: 'الجرد',
-    icon: ClipboardList,
-    path: '/stock-counts',
-    roles: ['manager', 'supervisor'],
-  },
-  {
-    label: 'المستخدمون',
-    icon: Users,
-    path: '/users',
-    roles: ['manager'],
-  },
-  {
-    label: 'تقارير المبيعات',
-    icon: LayoutDashboard,
-    path: '/dashboard/reports',
-    roles: ['manager', 'supervisor'],
-  },
-  {
-    label: 'الموردون',
-    icon: Truck,
-    path: '/dashboard/suppliers',
-    roles: ['manager', 'supervisor', 'employee'],
-  },
-  {
-    label: 'الطلبات الخارجية',
-    icon: ShoppingCart,
-    path: '/dashboard/orders',
-    roles: ['manager', 'supervisor'],
-  },
-  {
-    label: 'رسائل التواصل',
-    icon: Mail,
-    path: '/dashboard/messages',
-    roles: ['manager', 'supervisor'],
-  },
-  {
-    label: 'إعدادات الموقع',
-    icon: Settings,
-    path: '/dashboard/settings',
-    roles: ['manager'],
+    title: 'الإدارة',
+    items: [
+      { label: 'رسائل التواصل', icon: Mail, path: '/dashboard/messages', roles: OFFICE },
+      { label: 'المستخدمون', icon: UserCog, path: '/users', roles: MANAGER },
+      { label: 'إعدادات الموقع', icon: Settings, path: '/dashboard/settings', roles: MANAGER },
+    ],
   },
 ];
+
+// اللمس (هاتف أو لوحي): 44px. الفأرة: 36px، و32px على شاشة قصيرة (لابتوب 768)
+// لتظهر الروابط كلها دون تمرير.
+const ROW = 'flex items-center gap-3 px-3 h-11 [@media(pointer:fine)_and_(min-height:821px)]:h-9 '
+  + '[@media(pointer:fine)_and_(max-height:820px)]:h-8 '
+  + 'rounded-xl text-sm font-medium transition-colors';
 
 export default function Sidebar({ isOpen, onClose, collapsed, setCollapsed }) {
   const { user, logout } = useAuth();
@@ -144,9 +83,9 @@ export default function Sidebar({ isOpen, onClose, collapsed, setCollapsed }) {
     navigate('/login');
   };
 
-  const filteredItems = menuItems.filter((item) =>
-    item.roles.includes(user?.role)
-  );
+  const groups = menuGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(user?.role)) }))
+    .filter((group) => group.items.length > 0);
 
   const roleLabels = {
     manager: 'مدير',
@@ -174,8 +113,8 @@ export default function Sidebar({ isOpen, onClose, collapsed, setCollapsed }) {
       }}
     >
       {/* Header */}
-      <div className="p-5 flex items-center gap-3 border-b border-white/5">
-        <BrandMark className="w-10 h-10 flex-shrink-0 rounded-xl ring-1 ring-white/10" />
+      <div className="px-5 py-4 flex items-center gap-3 border-b border-white/5">
+        <BrandMark className="w-9 h-9 flex-shrink-0 rounded-xl ring-1 ring-white/10" />
         {(!collapsed || isOpen) && (
           <div className="animate-fade-in overflow-hidden">
             <p className="text-base font-bold text-white whitespace-nowrap">اسبير</p>
@@ -185,46 +124,52 @@ export default function Sidebar({ isOpen, onClose, collapsed, setCollapsed }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {filteredItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === '/dashboard'}
-            onClick={onClose}
-            title={showLabels ? undefined : item.label}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group ${
-                isActive
-                  ? 'bg-primary-600/20 text-primary-400 shadow-lg shadow-primary-600/10'
-                  : 'text-surface-400 hover:text-white hover:bg-white/5'
-              } ${collapsed && !isOpen ? 'md:justify-center' : ''}`
-            }
-          >
-            <item.icon className="w-5 h-5 flex-shrink-0" />
-            {/* مطوية: يبقى الاسم للقارئ والتلميح، ويخفى بصرياً فقط. */}
-            <span className={showLabels ? 'animate-fade-in whitespace-nowrap' : 'sr-only'}>{item.label}</span>
-          </NavLink>
+      <nav className="flex-1 px-3 py-2 overflow-y-auto">
+        {groups.map((group, index) => (
+          <div key={group.title || 'home'} role={group.title && 'group'} aria-label={group.title}>
+            {group.title && (showLabels ? (
+              <p aria-hidden="true" className="px-3 h-6 flex items-end pb-0.5 text-xs text-surface-400">{group.title}</p>
+            ) : index > 0 && <hr className="mx-3 my-1 border-surface-700" />)}
+            {group.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/dashboard'}
+                onClick={onClose}
+                title={showLabels ? undefined : item.label}
+                className={({ isActive }) =>
+                  `${ROW} ${
+                    isActive ? 'bg-primary-600/20 text-primary-400' : 'text-surface-300 hover:text-white hover:bg-white/5'
+                  } ${showLabels ? '' : 'md:justify-center'}`
+                }
+              >
+                <item.icon className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                {/* مطوية: يبقى الاسم للقارئ والتلميح، ويخفى بصرياً فقط. */}
+                <span className={showLabels ? 'animate-fade-in whitespace-nowrap' : 'sr-only'}>{item.label}</span>
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
       {/* User Info */}
-      <div className="p-3 border-t border-white/5">
-        {(!collapsed || isOpen) && (
-          <div className="px-3 py-2 mb-2 animate-fade-in">
-            <p className="text-sm font-semibold text-white truncate">{user?.username}</p>
-            <p className="text-xs text-primary-400">{roleLabels[user?.role]}</p>
-          </div>
+      <div className="p-2 border-t border-white/5 flex items-center justify-between gap-2">
+        {showLabels && (
+          <p className="min-w-0 px-3 animate-fade-in">
+            <span className="block text-sm font-semibold text-white truncate">{user?.username}</span>
+            <span className="block text-xs text-primary-400">{roleLabels[user?.role]}</span>
+          </p>
         )}
         <button
+          type="button"
           onClick={handleLogout}
+          aria-label="تسجيل الخروج"
           title={showLabels ? undefined : 'تسجيل الخروج'}
-          className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium
-            text-danger-400 hover:bg-danger-500/10 transition-all duration-200
-            ${collapsed && !isOpen ? 'md:justify-center' : ''}`}
+          className={`flex items-center justify-center gap-2 h-11 px-3 rounded-xl text-sm font-medium whitespace-nowrap
+            text-danger-400 hover:bg-danger-500/10 transition-colors ${showLabels ? '' : 'w-full'}`}
         >
-          <LogOut className="w-5 h-5 flex-shrink-0" />
-          <span className={showLabels ? undefined : 'sr-only'}>تسجيل الخروج</span>
+          <LogOut className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+          {showLabels && 'خروج'}
         </button>
       </div>
 

@@ -14,6 +14,7 @@ import {
 } from '../components/parts/partForm';
 import { CHECKBOX_CLASS } from '../components/parts/styles';
 import ScrollTable from '../components/ScrollTable';
+import { STICKY_END } from '../components/tableStyles';
 import useMediaQuery from '../hooks/useMediaQuery';
 import {
   Plus, Search, Edit3, Trash2, X, Loader2, AlertTriangle, ChevronLeft, ChevronRight,
@@ -33,7 +34,7 @@ const NOTICE_CLASSES = {
   error: 'bg-danger-500/10 border-danger-500/20 text-danger-400',
 };
 
-const ICON_BTN = 'p-3.5 md:p-2 rounded-lg text-surface-400 transition-all cursor-pointer';
+const ICON_BTN = 'p-3.5 xl:p-2 rounded-lg text-surface-400 transition-all cursor-pointer';
 
 export default function SpareParts() {
   const { user } = useAuth();
@@ -41,7 +42,8 @@ export default function SpareParts() {
   const canDelete = user?.role === 'manager';
   // سعر الشراء لا يصل من الخادم للموظف أصلاً؛ نخفي العمود بدل عرض أصفار مضلّلة.
   const canSeeCost = canEdit;
-  const isDesktop = useMediaQuery('(min-width: 768px)');
+  // دون 1280px لا تترك القائمة الجانبية للجدول عرضاً يكفي أعمدته: بطاقات.
+  const isDesktop = useMediaQuery('(min-width: 1280px)');
 
   // ── القائمة ──
   const [parts, setParts] = useState([]);
@@ -242,7 +244,7 @@ export default function SpareParts() {
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const filtersActive = Boolean(search || carModelFilter || qualityFilter || lowStockOnly);
-  const columnCount = canSeeCost ? 12 : 11;
+  const columnCount = 7;
 
   return (
     <div className="animate-fade-in select-none">
@@ -508,7 +510,7 @@ export default function SpareParts() {
             )}
           </div>
         ) : (
-        <ScrollTable>
+        <ScrollTable stickyEnd>
           <table className="w-full text-sm" aria-busy={loading}>
             <thead>
               <tr className="border-b border-white/5">
@@ -525,19 +527,12 @@ export default function SpareParts() {
                     className={CHECKBOX_CLASS}
                   />
                 </th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium w-16">الصورة</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">القطعة</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">رقم القطعة</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">الفئة</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">المورد</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium max-w-[220px]">السيارات المتوافقة</th>
-                {canSeeCost && (
-                  <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">سعر الشراء</th>
-                )}
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">سعر البيع</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">المخزون</th>
-                <th scope="col" className="px-5 py-4 text-right text-surface-400 font-medium">الرف</th>
-                <th scope="col" className="px-5 py-4 text-center text-surface-400 font-medium w-32">إجراءات</th>
+                <th scope="col" className="px-4 py-4 text-right text-surface-400 font-medium">القطعة</th>
+                <th scope="col" className="px-4 py-4 text-right text-surface-400 font-medium">السيارات المتوافقة</th>
+                <th scope="col" className="px-4 py-4 text-right text-surface-400 font-medium">السعر</th>
+                <th scope="col" className="px-4 py-4 text-right text-surface-400 font-medium">المخزون</th>
+                <th scope="col" className="px-4 py-4 text-right text-surface-400 font-medium">الرف</th>
+                <th scope="col" className={`px-3 py-4 text-center text-surface-400 font-medium ${STICKY_END}`}>إجراءات</th>
               </tr>
             </thead>
             <tbody className={loading && parts.length > 0 && !loadError ? 'opacity-60 transition-opacity' : ''}>
@@ -589,78 +584,56 @@ export default function SpareParts() {
                           className={CHECKBOX_CLASS}
                         />
                       </td>
-                      <td className="px-5 py-2.5">
-                        {part.image ? (
-                          <img src={mediaUrl(part.image)} alt={part.name} className="w-10 h-10 rounded-lg object-cover border border-white/5" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-surface-900 border border-white/5 flex items-center justify-center">
-                            <ImageIcon className="w-5 h-5 text-surface-400" />
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-white font-bold">
-                        <div className="flex items-center gap-2">
-                          <span>{part.name}</span>
-                          {part.is_featured && (
-                            <span className="px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-400 text-[10px] font-semibold border border-accent-500/30">
-                              مميز
-                            </span>
-                          )}
-                        </div>
-                        {(part.brand || part.quality_grade) && (
-                          <div className="flex items-center gap-1.5 mt-1 font-normal">
-                            {part.brand && <span className="text-[11px] text-surface-400">{part.brand}</span>}
-                            {part.quality_grade && (
-                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${QUALITY_BADGE_CLASSES[part.quality_grade] || 'border-white/10 text-surface-300'}`}>
-                                {part.quality_grade_display || part.quality_grade}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="text-surface-300 font-mono text-right" dir="ltr">{part.part_number}</div>
-                        {part.oem_number && (
-                          <div className="text-[11px] text-surface-400 mt-0.5">
-                            الأصلي: <span className="font-mono" dir="ltr">{part.oem_number}</span>
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="px-2 py-1 rounded-lg bg-primary-600/15 text-primary-300 text-xs font-semibold">
-                          {part.category_name || '-'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        {part.supplier_name ? (
-                          <span className="px-2 py-1 rounded-lg bg-accent-600/15 text-accent-300 text-xs font-semibold">
-                            {part.supplier_name}
-                          </span>
-                        ) : (
-                          <span className="text-surface-400 text-xs">-</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex flex-wrap gap-1 max-w-[220px]">
-                          {part.compatible_cars_display && part.compatible_cars_display.length > 0 ? (
-                            part.compatible_cars_display.map((car, idx) => (
-                              <span key={idx} className="px-1.5 py-0.5 rounded bg-surface-800 text-surface-300 text-[10px] whitespace-nowrap border border-white/3 font-medium">
-                                {car}
-                              </span>
-                            ))
+                      <td className="px-4 py-3">
+                        <div className="flex items-start gap-3">
+                          {part.image ? (
+                            <img src={mediaUrl(part.image)} alt="" className="w-10 h-10 shrink-0 rounded-lg object-cover border border-white/5" />
                           ) : (
-                            <span className="text-surface-400 text-xs">-</span>
+                            <div className="w-10 h-10 shrink-0 rounded-lg bg-surface-900 border border-white/5 flex items-center justify-center">
+                              <ImageIcon className="w-5 h-5 text-surface-400" aria-hidden="true" />
+                            </div>
                           )}
+                          <div className="min-w-0 space-y-1">
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-white font-bold">
+                              {part.name}
+                              {part.quality_grade && (
+                                <span className={`px-1.5 py-0.5 rounded text-xs font-semibold border ${QUALITY_BADGE_CLASSES[part.quality_grade] || 'border-white/10 text-surface-300'}`}>
+                                  {part.quality_grade_display || part.quality_grade}
+                                </span>
+                              )}
+                              {part.is_featured && (
+                                <span className="px-1.5 py-0.5 rounded bg-accent-500/20 text-accent-400 text-xs font-semibold border border-accent-500/30">
+                                  مميز
+                                </span>
+                              )}
+                            </p>
+                            <p className="flex flex-wrap gap-x-2 text-xs text-surface-300">
+                              <span className="font-mono" dir="ltr">{part.part_number}</span>
+                              {part.brand && <span>{part.brand}</span>}
+                              {part.oem_number && (
+                                <span>الأصلي: <span className="font-mono" dir="ltr">{part.oem_number}</span></span>
+                              )}
+                            </p>
+                            <p className="flex flex-wrap gap-x-2 text-xs text-surface-400">
+                              {part.category_name && <span>{part.category_name}</span>}
+                              {part.supplier_name && <span>المورد: {part.supplier_name}</span>}
+                            </p>
+                          </div>
                         </div>
                       </td>
-                      {canSeeCost && (
-                        <td className="px-5 py-3.5 text-surface-300 font-mono">{formatCurrency(part.purchase_price)}</td>
-                      )}
-                      <td className="px-5 py-3.5">
-                        <span className="text-accent-400 font-extrabold font-mono">{formatCurrency(part.selling_price)}</span>
+                      <td className="px-4 py-3 text-xs leading-relaxed text-surface-300 min-w-40 max-w-60">
+                        {part.compatible_cars_display?.length > 0
+                          ? part.compatible_cars_display.join('، ')
+                          : <span className="text-surface-400">-</span>}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="block text-accent-400 font-extrabold tabular-nums">{formatCurrency(part.selling_price)}</span>
+                        {canSeeCost && (
+                          <span className="block text-xs text-surface-400 tabular-nums">الشراء {formatCurrency(part.purchase_price)}</span>
+                        )}
                         {stale && (
                           <span
-                            className="mt-1 flex w-fit items-center gap-1 px-1.5 py-0.5 rounded bg-warning-500/15 text-warning-400 text-[10px] font-semibold border border-warning-500/30 whitespace-nowrap"
+                            className="mt-1 flex w-fit items-center gap-1 px-1.5 py-0.5 rounded bg-warning-500/15 text-warning-400 text-xs font-semibold border border-warning-500/30 whitespace-nowrap"
                             title={`مسعّرة بـ ${part.cost_currency} ولم يُراجَع سعرها بسعر الصرف منذ ${priceAgeDays(part.price_updated_at, loadedAt)} يوماً`}
                           >
                             <Clock className="w-3 h-3" />
@@ -668,7 +641,7 @@ export default function SpareParts() {
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-3">
                         <span
                           className={`flex items-center gap-1 font-bold ${part.is_low_stock ? 'text-warning-400' : 'text-surface-300'}`}
                           title={part.is_low_stock ? `عند حد التنبيه (${part.min_stock_alert}) أو أقل` : undefined}
@@ -678,8 +651,8 @@ export default function SpareParts() {
                           {part.is_low_stock && <span className="sr-only">(منخفض)</span>}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-surface-400 font-medium">{part.shelf_location || '-'}</td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-3 text-surface-300 font-medium">{part.shelf_location || '-'}</td>
+                      <td className={`px-3 py-3 ${STICKY_END}`}>
                         <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
